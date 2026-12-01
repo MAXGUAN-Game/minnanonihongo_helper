@@ -122,6 +122,12 @@ function ModuleAccordion({
                         <span className="roadmap-item-resources">{renderParts(item.resources, locale)}</span>
                       )}
                       <span className="roadmap-item-focus">{pick(item.focus, locale)}</span>
+                      {item.deliverable && (
+                        <span className="roadmap-item-deliverable">
+                          <strong>{pick(ROADMAP_UI.deliverableLabel, locale)}</strong>
+                          {pick(item.deliverable, locale)}
+                        </span>
+                      )}
                     </span>
                   </label>
                 </li>

@@ -145,7 +145,9 @@ describe('TA learning roadmap content', () => {
     expect(WORK_TRACK.allocation?.reduce((sum, item) => sum + item.percent, 0)).toBe(100);
     expect(WORK_TRACK.modules).toHaveLength(6);
     expect(OFF_WORK_TRACK.modules).toHaveLength(5);
-    expect(STARTUP_CHECKLIST).toHaveLength(4);
+    expect(STARTUP_CHECKLIST).toHaveLength(5);
+    expect(WORK_TRACK.modules.find(m => m.id === 'group-csharp')?.items).toHaveLength(8);
+    expect(WORK_TRACK.modules.find(m => m.id === 'group-ai-eng')?.items).toHaveLength(4);
 
     const allIds = [
       ...WORK_TRACK.modules.flatMap(module => module.items.map(item => item.id)),

@@ -456,6 +456,11 @@ body {
   color: var(--rm-muted);
 }
 
+.roadmap-item-deliverable {
+  font-size: 0.8rem;
+  color: var(--rm-accent-ink);
+}
+
 .roadmap-link {
   color: var(--rm-link);
   text-decoration: underline;

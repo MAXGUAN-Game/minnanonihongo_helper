@@ -15,6 +15,7 @@ export type RoadmapItem = {
   title: LocalizedText;
   resources?: TextPart[];
   focus: LocalizedText;
+  deliverable?: LocalizedText;
 };
 
 export type RoadmapModule = {
@@ -81,7 +82,8 @@ export const ROADMAP_UI = {
     'サーバーに未同期ですがローカル変更は保持されています。オンライン復帰時に再試行します。',
     'Not synced to server yet; local changes are kept and will retry when online.',
   ),
-  startupTitle: L('当前启动清单', '現在のスタートリスト', 'Current Kickoff Checklist'),
+  deliverableLabel: L('练习与验收：', '演習と検収：', 'Practice & Verification: '),
+  startupTitle: L('当前行动与复盘', '現在のアクションと振り返り', 'Current Actions & Review'),
 };
 
 export const WORK_TRACK: RoadmapTrack = {
@@ -99,9 +101,9 @@ export const WORK_TRACK: RoadmapTrack = {
     'Work study time split: C# 45%, 3D Art 45%, Graphics 10%',
   ),
   allocationNote: L(
-    '比例以可用于系统学习的工作时间为基数；当前阶段 GPU 与 Unity 源码暂不独立开线。',
-    '比率は体系学習に使える業務時間が基準です。現段階ではGPU最適化とUnityソースコードは別枠で開始しません。',
-    'Split is based on work hours available for structured study; GPU optimization and Unity source reading are not separate tracks yet.',
+    '比例仅针对可用的工作内学习时间，并非工作日总时长；若时间不足，先保障双 P0，图形学可暂缓。GPU、源码不另开学习线。',
+    '比率は体系学習に使える業務時間のみが基準です。時間が足りない場合は2つのP0を優先し、グラフィックスは一時保留。GPU最適化とソース読解は別枠を開きません。',
+    'Split applies only to available structured study time at work; prioritize both P0 tracks if time is tight and pause graphics. GPU and source reading stay off separate tracks.',
   ),
   modules: [
     {
@@ -111,104 +113,176 @@ export const WORK_TRACK: RoadmapTrack = {
       tone: 'p0',
       allocation: '45%',
       goal: L(
-        '从能让 AI 实现功能，提升到能独立 Review、定义技术约束、设计验收标准。',
-        'AIに機能を実装させる段階から、自力でレビューし技術制約や検収基準を定義できる水準へ引き上げる。',
-        'Move from prompting AI to implement features to independently reviewing code, defining technical constraints, and designing acceptance criteria.',
+        '从能调用 AI 实现功能，到能独立解释、审查、修改与验证功能。以 Code Monkey 中高级课程为语法主线，其余模块使用指定资料；不要求刷大量算法题。',
+        'AIで機能を実装させる段階から、自力で説明・レビュー・修正・検証できる水準へ。Code Monkey中上級を文法主軸とし、他は指定資料を使用（大量のアルゴリズム演習は不要）。',
+        'Progress from prompting AI to implement features to independently explaining, reviewing, modifying, and verifying them. Use Code Monkey Intermediate/Advanced as the syntax spine without grinding algorithm problems.',
       ),
       items: [
         {
           id: 'mod-csharp-1',
-          title: L('1. C# 语言进阶', '1. C# 言語応用', '1. Intermediate & Advanced C#'),
+          title: L('1. C# 中高级语法', '1. C# 中上級文法', '1. Intermediate & Advanced C#'),
           resources: [
-            { label: L('Code Monkey C# Intermediate', 'Code Monkey C# Intermediate', 'Code Monkey C# Intermediate'), href: 'https://www.youtube.com/watch?v=I6kx-_KXNz4' },
-            L(' / Advanced', ' / Advanced', ' / Advanced'),
+            { label: L('Code Monkey 完整 C# 课程（免费）', 'Code Monkey 完全 C# コース（無料）', 'Code Monkey Full C# Course (Free)'), href: 'https://www.youtube.com/watch?v=qZpMX8Re_2Q' },
+            L('；', '；', '; '),
+            { label: L('Intermediate 独立入口', 'Intermediate 単独入口', 'Intermediate Direct Entry'), href: 'https://www.youtube.com/watch?v=I6kx-_KXNz4' },
+            L('；', '；', '; '),
+            { label: L('Microsoft C# 文档', 'Microsoft C# ドキュメント', 'Microsoft C# Docs'), href: 'https://learn.microsoft.com/en-us/dotnet/csharp/' },
           ],
           focus: L(
-            '泛型、接口、委托、事件、LINQ、异常、值类型与引用类型。',
-            'ジェネリクス、インターフェース、デリゲート、イベント、LINQ、例外処理、値型と参照型。',
-            'Generics, interfaces, delegates, events, LINQ, exceptions, value types vs. reference types.',
+            'class / struct、接口、泛型、委托、事件、Lambda、LINQ、异常、可空值、IDisposable。',
+            'class / struct、インターフェース、ジェネリクス、デリゲート、イベント、Lambda、LINQ、例外、Null許容値、IDisposable。',
+            'class/struct, interfaces, generics, delegates, events, lambdas, LINQ, exceptions, nullables, and IDisposable.',
+          ),
+          deliverable: L(
+            '独立读懂一段工具代码，画出调用关系，修改功能并验证。',
+            'ツールコードを自力で読解し、呼び出し関係を図示して機能修正と検証を行う。',
+            'Independently read a tool script, map its call graph, modify behavior, and verify.',
           ),
         },
         {
           id: 'mod-csharp-2',
-          title: L('2. 数据结构与算法', '2. データ構造とアルゴリズム', '2. Data Structures & Algorithms'),
+          title: L('2. 数据结构与复杂度', '2. データ構造と計算量', '2. Data Structures & Complexity'),
           resources: [
-            L('C# 集合章节；', 'C# コレクション章；', 'C# Collections chapter; '),
-            { label: L('Microsoft .NET Collections', 'Microsoft .NET Collections', 'Microsoft .NET Collections'), href: 'https://learn.microsoft.com/en-us/dotnet/standard/collections/' },
+            { label: L('Microsoft Learn 集合实训', 'Microsoft Learn コレクション演習', 'Microsoft Learn Collections Lab'), href: 'https://learn.microsoft.com/en-us/training/modules/implement-collection-types/' },
+            L('；', '；', '; '),
+            { label: L('集合与数据结构参考', 'コレクションとデータ構造リファレンス', 'Collections & Data Structures Reference'), href: 'https://learn.microsoft.com/en-us/dotnet/standard/collections' },
           ],
           focus: L(
-            'List、Dictionary、HashSet、时间与空间复杂度。',
-            'List、Dictionary、HashSet、時間計算量と空間計算量。',
-            'List, Dictionary, HashSet, and time/space complexity.',
+            '数组、List、Dictionary、HashSet、栈、队列；查找、排序、时间及空间复杂度。',
+            '配列、List、Dictionary、HashSet、スタック、キュー；探索・ソート・時間/空間計算量。',
+            'Arrays, List, Dictionary, HashSet, stacks, queues; search, sorting, and time/space complexity.',
+          ),
+          deliverable: L(
+            '比较 List 与 HashSet 批量查找，解释复杂度及实测差异。',
+            'ListとHashSetの一括検索を比較し、計算量と実測差を説明する。',
+            'Compare batch lookups in List vs. HashSet and explain both theoretical complexity and measured results.',
           ),
         },
         {
-          id: 'mod-csharp-3',
-          title: L('3. 架构与设计模式', '3. アーキテクチャと設計パターン', '3. Architecture & Design Patterns'),
+          id: 'mod-csharp-7',
+          title: L('3. 内存与资源管理', '3. メモリとリソース管理', '3. Memory & Resource Management'),
           resources: [
-            { label: L('Unity Design Patterns & SOLID', 'Unity Design Patterns & SOLID', 'Unity Design Patterns & SOLID'), href: 'https://unity.com/resources/design-patterns-solid-ebook' },
+            { label: L('Unity GC 最佳实践', 'Unity GC ベストプラクティス', 'Unity GC Best Practices'), href: 'https://docs.unity.cn/Manual/performance-garbage-collection-best-practices.html' },
+            L('；', '；', '; '),
+            { label: L('Microsoft C# 文档', 'Microsoft C# ドキュメント', 'Microsoft C# Docs'), href: 'https://learn.microsoft.com/en-us/dotnet/csharp/' },
           ],
           focus: L(
-            '模块职责、依赖关系、Factory、Pool、Observer、State、Strategy。',
-            'モジュール責務、依存関係、Factory、Pool、Observer、State、Strategy。',
-            'Module boundaries, dependencies, Factory, Pool, Observer, State, and Strategy.',
+            '值/引用语义、装箱、分配、GC、事件引用、Unity 对象与原生资源释放。',
+            '値/参照セマンティクス、ボックス化、アロケーション、GC、イベント参照、Unityオブジェクトとネイティブリソース解放。',
+            'Value/reference semantics, boxing, allocations, GC, event references, Unity objects, and native resource disposal.',
+          ),
+          deliverable: L(
+            '定位每帧分配、材质实例及资源释放问题，使用 Profiler 验证。',
+            '毎フレームのアロケーション、マテリアルインスタンス、リソース解放漏れを特定しProfilerで検証する。',
+            'Locate per-frame allocations, leaked material instances, and disposal bugs, and verify with the Profiler.',
           ),
         },
         {
           id: 'mod-csharp-4',
           title: L('4. Unity 工程原理', '4. Unity エンジニアリング原理', '4. Unity Engineering Fundamentals'),
           resources: [
-            { label: L('Unity GC 最佳实践', 'Unity GC ベストプラクティス', 'Unity GC Best Practices'), href: 'https://docs.unity3d.com/cn/2022.3/Manual/performance-garbage-collection-best-practices.html' },
-            L('；', '；', '; '),
-            { label: L('Microsoft 异步编程', 'Microsoft 非同期プログラミング', 'Microsoft Async Programming'), href: 'https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/concepts/async/' },
+            { label: L('Unity Manual（选择项目版本）', 'Unity Manual（採用バージョンを選択）', 'Unity Manual (Match Project Version)'), href: 'https://docs.unity3d.com/Manual/index.html' },
           ],
           focus: L(
-            '内存分配、GC、生命周期、多线程、异步与资源释放。',
-            'メモリ確保、GC、ライフサイクル、マルチスレッド、非同期処理、リソース解放。',
-            'Memory allocation, GC, lifecycle, multithreading, async/await, and resource disposal.',
+            '生命周期、序列化、Editor/Runtime、资源导入、程序集与引擎版本约束。',
+            'ライフサイクル、シリアライズ、Editor/Runtime、アセットインポート、アセンブリ、エンジンバージョン制約。',
+            'Lifecycle, serialization, Editor vs. Runtime, asset import pipeline, assemblies, and engine version constraints.',
+          ),
+          deliverable: L(
+            '编写资源检查工具；测试重复执行、重载及销毁后的行为。',
+            'アセット検証ツールを作成し、再実行・リロード・破棄後の挙動をテストする。',
+            'Build an asset validator tool and test repeated execution, domain reload, and post-destroy behavior.',
+          ),
+        },
+        {
+          id: 'mod-csharp-8',
+          title: L('5. 多线程与异步', '5. マルチスレッドと非同期処理', '5. Multithreading & Async'),
+          resources: [
+            { label: L('Microsoft 异步编程', 'Microsoft 非同期プログラミング', 'Microsoft Async Programming'), href: 'https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/' },
+            L('；', '；', '; '),
+            { label: L('Code Monkey 完整 C# 课程（免费）', 'Code Monkey 完全 C# コース（無料）', 'Code Monkey Full C# Course (Free)'), href: 'https://www.youtube.com/watch?v=qZpMX8Re_2Q' },
+            L('（相关章节）', '（該当章）', ' (relevant chapters)'),
+          ],
+          focus: L(
+            'Task、async/await、CancellationToken、异常传播、竞态、Unity 主线程限制。',
+            'Task、async/await、CancellationToken、例外伝播、競合状態、Unityメインスレッド制約。',
+            'Task, async/await, CancellationToken, exception propagation, race conditions, and Unity main-thread rules.',
+          ),
+          deliverable: L(
+            '实现可取消的批处理；验证失败、取消、退出及线程安全。',
+            'キャンセル可能なバッチ処理を実装し、失敗・キャンセル・終了時・スレッド安全性を検証する。',
+            'Implement a cancellable batch processor and verify failure, cancellation, exit, and thread safety.',
+          ),
+        },
+        {
+          id: 'mod-csharp-3',
+          title: L('6. 架构与设计模式', '6. アーキテクチャと設計パターン', '6. Architecture & Design Patterns'),
+          resources: [
+            { label: L('Unity Design Patterns & SOLID', 'Unity Design Patterns & SOLID', 'Unity Design Patterns & SOLID'), href: 'https://unity.com/resources/design-patterns-solid-ebook' },
+          ],
+          focus: L(
+            'SOLID、职责划分、依赖关系；Factory、Pool、Observer、State、Strategy、Dirty Flag。',
+            'SOLID、責務分割、依存関係；Factory、Pool、Observer、State、Strategy、Dirty Flag。',
+            'SOLID, responsibility boundaries, dependencies; Factory, Pool, Observer, State, Strategy, and Dirty Flag.',
+          ),
+          deliverable: L(
+            '重构一个小工具，对比简单实现与模式化实现，避免过度设计。',
+            '小型ツールをリファクタし、シンプル実装とパターン適用を比較して過剰設計を避ける。',
+            'Refactor a small tool, compare simple vs. pattern-based implementations, and avoid over-engineering.',
           ),
         },
         {
           id: 'mod-csharp-5',
-          title: L('5. 测试与调试', '5. テストとデバッグ', '5. Testing & Debugging'),
+          title: L('7. 测试与 Debug', '7. テストとデバッグ', '7. Testing & Debugging'),
           resources: [
-            { label: L('Unity Test Framework', 'Unity Test Framework', 'Unity Test Framework'), href: 'https://docs.unity3d.com/Packages/com.unity.test-framework@1.1/manual/index.html' },
-            L('、Debugger、Profiler', '、Debugger、Profiler', ', Debugger, Profiler'),
+            { label: L('Unity Test Framework', 'Unity Test Framework', 'Unity Test Framework'), href: 'https://docs.unity.cn/Manual/test-framework/test-framework-introduction.html' },
+            L('；', '；', '; '),
+            { label: L('Unity Profiler 文档', 'Unity Profiler ドキュメント', 'Unity Profiler Docs'), href: 'https://docs.unity3d.com/Manual/Profiler.html' },
           ],
           focus: L(
-            '单元测试、边界测试、断点调试、性能验证。',
-            'ユニットテスト、境界値テスト、ブレークポイントデバッグ、パフォーマンス検証。',
-            'Unit tests, edge-case testing, breakpoint debugging, and performance profiling.',
+            '断点、调用栈、日志、EditMode / PlayMode、边界与回归测试、Profiler。',
+            'ブレークポイント、コールスタック、ログ、EditMode / PlayMode、境界値・回帰テスト、Profiler。',
+            'Breakpoints, call stacks, logging, EditMode/PlayMode tests, edge-case & regression testing, and Profiler.',
+          ),
+          deliverable: L(
+            '为资源验证器覆盖正常、空值、重复、异常输入；复现并修复缺陷。',
+            'アセット検証器に正常・null・重複・異常入力のテストを用意し、不具合を再現・修正する。',
+            'Cover normal, null, duplicate, and invalid inputs for an asset validator; reproduce and fix a defect.',
           ),
         },
         {
           id: 'mod-csharp-6',
-          title: L('6. Code Review', '6. コードレビュー', '6. Code Review'),
+          title: L('8. Code Review（从第 1 步开始）', '8. コードレビュー（第1歩から並行）', '8. Code Review (From Step 1)'),
           resources: [
             { label: L('Google Code Review 指南', 'Google Code Review ガイド', 'Google Code Review Guide'), href: 'https://google.github.io/eng-practices/review/reviewer/looking-for.html' },
             L('；Codex 专项练习', '；Codex 集中演習', '; Codex review drills'),
           ],
           focus: L(
-            '逻辑、性能、架构、维护性与风险审查。',
-            'ロジック、性能、アーキテクチャ、保守性、リスクの観点からのレビュー。',
-            'Reviewing logic, performance, architecture, maintainability, and risk.',
+            '设计、正确性、复杂度、性能、资源所有权、生命周期、可维护性、测试与回滚。',
+            '設計、正確性、計算量、性能、リソース所有権、ライフサイクル、保守性、テスト、ロールバック。',
+            'Design, correctness, complexity, performance, resource ownership, lifecycle, maintainability, tests, and rollback.',
+          ),
+          deliverable: L(
+            '独立 Review 一次小型 MR：指出问题、影响、修复和可复现的验证证据。',
+            '小型MRを自力でレビューし、課題・影響・修正案・再現可能な検証根拠を提示する。',
+            'Independently review a small MR: identify issues, impact, fixes, and reproducible verification evidence.',
           ),
         },
       ],
       practice: {
-        title: L('实践方式（从第一阶段开始）', '実践方法（第1段階から開始）', 'Practice Method (From Stage 1)'),
+        title: L('固定练习', '定番ドリル', 'Core Drill'),
         body: L(
-          '每次先学习一个知识点，再让 Codex 生成一段 20–80 行的 Unity C# Review 练习。独立分析后再看答案，通过测试或 Profiler 验证，并记录薄弱点。真实项目代码仅使用公司允许的 AI 环境。',
-          '毎回1つのトピックを学んだ後、Codexに20〜80行のUnity C#レビュー演習を生成させます。自力で分析してから解答を確認し、テストやProfilerで検証して弱点を記録します。実プロジェクトのコードは会社承認のAI環境のみ使用します。',
-          'After each topic, have Codex generate a 20–80 line Unity C# review drill. Analyze it independently before checking answers, verify with tests or the Profiler, and log weak spots. Use only company-approved AI environments for production code.',
+          '先读需求与 diff，不让 AI 直接揭晓答案；追踪关键执行路径；列出风险并写测试；再让 AI 反向审查自己的结论。课程学习与 Review 同步进行，而非等完课才开始。真实项目代码只使用公司批准的环境。',
+          'まず要件とdiffを読み、AIに答えを先出しさせない。主要パスを追い、リスクを列挙してテストを書き、その後AIに自分の結論を逆レビューさせる。講座学習とレビューは並行し、実コードは会社承認環境のみ使用。',
+          'Read requirements and the diff first without letting AI reveal answers; trace key execution paths, list risks, write tests, then have AI critique your findings. Run review drills in parallel with courses; use only company-approved environments for production code.',
         ),
       },
       acceptance: {
-        title: L('阶段验收', '段階検収', 'Stage Acceptance'),
+        title: L('阶段完成标准', '段階完了基準', 'Stage Completion Standard'),
         body: L(
-          '不仅能解释代码的执行逻辑，还能发现问题、说明影响、提出修复方案、验证修改结果。',
-          'コードの動作を説明できるだけでなく、問題点を見つけ、影響を説明し、修正案を提示して結果を検証できること。',
-          'Not only explain execution flow, but spot defects, articulate impact, propose fixes, and verify the resulting changes.',
+          '能独立解释一项实际工具或运行时功能的结构、数据流和生命周期；能修复缺陷并用测试或性能数据证明修复有效；不懂的高风险代码不直接合入，必要时寻求工程同事复核。',
+          '実ツールやランタイム機能の構造・データフロー・ライフサイクルを自力で説明でき、不具合修正をテストや計測データで証明できる。理解できない高リスクコードはそのままマージせずエンジニアへ再確認を依頼する。',
+          'Independently explain structure, data flow, and lifecycle of a real tool or runtime feature; fix defects with test or profiling proof; never merge high-risk code you do not understand without engineering peer review.',
         ),
       },
     },
@@ -331,35 +405,51 @@ export const WORK_TRACK: RoadmapTrack = {
       tone: 'p1',
       allocation: '10%',
       goal: L(
-        '补齐渲染理论，建立技术深度。',
-        'レンダリング理論を補完し、技術的な深みを構築する。',
-        'Fill in rendering theory foundations and build technical depth.',
+        '系统图形学按 GAMES101 → GAMES202 推进；RTR4 按主题参考。GPU 优化与引擎源码有各自路线，不必等图形学全部学完才能按需查阅。',
+        'GAMES101 → GAMES202の順で進め、RTR4はトピック別に参照。GPU最適化とエンジンソースは別路線のため、全修了を待たず必要に応じて参照する。',
+        'Advance GAMES101 → GAMES202 with RTR4 as topic reference. GPU optimization and engine source have their own paths and can be consulted on demand.',
       ),
       items: [
         {
           id: 'mod-deep-1',
-          title: L('图形学基础（P1）', 'グラフィックス基礎（P1）', 'Graphics Foundations (P1)'),
+          title: L('1. 图形学基础（P1）', '1. グラフィックス基礎（P1）', '1. Graphics Foundations (P1)'),
           resources: [{ label: L('GAMES101', 'GAMES101', 'GAMES101'), href: 'https://games-cn.org/intro-graphics/' }],
           focus: L(
-            '向量矩阵、空间变换、光栅化、纹理、光照、采样。',
-            'ベクトル・行列、空間変換、ラスタライズ、テクスチャ、シェーディング、サンプリング。',
-            'Vectors & matrices, transforms, rasterization, texturing, lighting, and sampling.',
+            '向量矩阵、空间变换、光栅化、插值、纹理、采样、基础光照。',
+            'ベクトル・行列、空間変換、ラスタライズ、補間、テクスチャ、サンプリング、基本ライティング。',
+            'Vectors & matrices, spatial transforms, rasterization, interpolation, texturing, sampling, and basic lighting.',
+          ),
+          deliverable: L(
+            '做变换、光照或采样相关作业，解释其在 Shader 中的对应实现。',
+            '変換・ライティング・サンプリング演習を行い、Shaderでの対応実装を説明する。',
+            'Complete transform, lighting, or sampling assignments and explain their corresponding shader implementations.',
           ),
         },
         {
           id: 'mod-deep-2',
-          title: L('实时渲染（P1）', 'リアルタイムレンダリング（P1）', 'Real-Time Rendering (P1)'),
+          title: L('2. 实时渲染（P1）', '2. リアルタイムレンダリング（P1）', '2. Real-Time Rendering (P1)'),
           resources: [
             { label: L('GAMES202', 'GAMES202', 'GAMES202'), href: 'https://games-cn.org/games202/' },
-            L('；Real-Time Rendering 4th Edition', '；Real-Time Rendering 4th Edition', '; Real-Time Rendering 4th Edition'),
+            L('；', '；', '; '),
+            { label: L('Real-Time Rendering 4th Edition（参考）', 'Real-Time Rendering 4th Edition（参考）', 'Real-Time Rendering 4th Ed. (Reference)'), href: 'https://www.realtimerendering.com/' },
           ],
           focus: L(
-            'BRDF、PBR、IBL、阴影、屏幕空间技术、实时全局光照。',
-            'BRDF、PBR、IBL、シャドウ、スクリーンスペース技術、リアルタイムGI。',
-            'BRDF, PBR, IBL, shadows, screen-space techniques, and real-time global illumination.',
+            'BRDF/PBR、阴影、实时全局光照、屏幕空间技术；IBL、TAA 等按主题补充。',
+            'BRDF/PBR、シャドウ、リアルタイムGI、スクリーンスペース技術；IBL・TAA等はトピック別に補完。',
+            'BRDF/PBR, shadows, real-time GI, screen-space techniques; supplement IBL, TAA, etc. by topic.',
+          ),
+          deliverable: L(
+            '独立解释算法假设、成本与伪影，通过小实验验证。',
+            'アルゴリズムの前提・コスト・アーティファクトを自力で説明し、小実験で検証する。',
+            'Independently explain algorithm assumptions, costs, and artifacts, and verify via small experiments.',
           ),
         },
       ],
+      footnote: L(
+        'GAMES202 并非覆盖所有现代渲染技术的全集；GTAO、TAA、IBL 等未充分覆盖的主题再按实际需求用 RTR4、论文和引擎源码补充。',
+        'GAMES202は現代レンダリング全体を網羅するものではないため、GTAO・TAA・IBL等は必要に応じてRTR4・論文・エンジンソースで補完します。',
+        'GAMES202 does not cover every modern rendering technique; supplement GTAO, TAA, IBL, etc. with RTR4, papers, and engine source as needed.',
+      ),
     },
     {
       id: 'group-gpu',
@@ -367,23 +457,28 @@ export const WORK_TRACK: RoadmapTrack = {
       tag: L('P1', 'P1', 'P1'),
       tone: 'p1',
       goal: L(
-        '理解移动端 GPU 原理与性能瓶颈。',
-        'モバイルGPUの仕組みとパフォーマンスボトルネックを理解する。',
-        'Understand mobile GPU architecture and performance bottlenecks.',
+        '理解移动端 GPU 原理与性能瓶颈，具备可验证的性能判断能力。',
+        'モバイルGPUの仕組みとボトルネックを理解し、検証可能な性能判断力を養う。',
+        'Understand mobile GPU architecture and bottlenecks to make verifiable performance decisions.',
       ),
       items: [
         {
           id: 'mod-deep-3',
-          title: L('移动端 GPU 与性能分析', 'モバイルGPUとプロファイリング', 'Mobile GPU & Profiling'),
+          title: L('GPU 底层与优化（P1）', 'GPU 基盤と最適化（P1）', 'GPU Architecture & Optimization (P1)'),
           resources: [
-            { label: L('Arm Performance Studio', 'Arm Performance Studio', 'Arm Performance Studio'), href: 'https://developer.arm.com/Tools%20and%20Software/Arm%20Performance%20Studio' },
+            { label: L('Arm Performance Studio 视频训练', 'Arm Performance Studio 動画トレーニング', 'Arm Performance Studio Training'), href: 'https://developer.arm.com/tools-and-software/arm-performance-studio' },
             L('；', '；', '; '),
             { label: L('Arm Unity 优化资料', 'Arm Unity 最適化資料', 'Arm Unity Optimization Guides'), href: 'https://developer.arm.com/mobile-graphics-and-gaming/unity' },
           ],
           focus: L(
-            'GPU 架构、TBDR、带宽、Cache、Overdraw、性能分析。',
-            'GPUアーキテクチャ、TBDR、帯域、キャッシュ、オーバードロー、プロファイリング。',
-            'GPU architecture, TBDR, bandwidth, cache behavior, overdraw, and profiling.',
+            'GPU 架构、TBDR、带宽、Cache、Early-Z、Overdraw、Shader 成本。',
+            'GPUアーキテクチャ、TBDR、帯域、キャッシュ、Early-Z、オーバードロー、Shaderコスト。',
+            'GPU architecture, TBDR, bandwidth, cache, Early-Z, overdraw, and shader cost.',
+          ),
+          deliverable: L(
+            '做 CPU/GPU 瓶颈分析、A/B 测试，记录帧时间与设备条件；注意不同 GPU 架构差异。',
+            'CPU/GPUボトルネック解析とA/Bテストを行い、フレーム時間と端末条件を記録する（GPUアーキテクチャ差にも留意）。',
+            'Run CPU/GPU bottleneck analysis and A/B tests, logging frame times and device conditions across GPU architectures.',
           ),
         },
       ],
@@ -401,14 +496,21 @@ export const WORK_TRACK: RoadmapTrack = {
       items: [
         {
           id: 'mod-deep-4',
-          title: L('Unity Graphics 源码研读', 'Unity Graphics ソースコード読解', 'Unity Graphics Source Study'),
+          title: L('Unity 渲染架构与源码（P2）', 'Unity レンダリング基盤とソース読解（P2）', 'Unity Rendering Architecture & Source (P2)'),
           resources: [
             { label: L('Unity Graphics 源码', 'Unity Graphics ソースコード', 'Unity Graphics Source'), href: 'https://github.com/Unity-Technologies/Graphics' },
+            L('；', '；', '; '),
+            { label: L('Unity Manual', 'Unity Manual', 'Unity Manual'), href: 'https://docs.unity3d.com/Manual/index.html' },
           ],
           focus: L(
-            'SRP、URP、Render Feature、Render Pass、Render Graph；按项目版本学习。',
-            'SRP、URP、Render Feature、Render Pass、Render Graph。プロジェクト採用バージョンに合わせて学習。',
-            'SRP, URP, Render Features, Render Passes, and Render Graph aligned with the project version.',
+            'SRP、URP、Renderer Feature、Render Pass、资源生命周期、Render Graph（若版本支持）。',
+            'SRP、URP、Renderer Feature、Render Pass、リソースライフサイクル、Render Graph（対応バージョンの場合）。',
+            'SRP, URP, Renderer Feature, Render Pass, resource lifetimes, and Render Graph (when supported by project version).',
+          ),
+          deliverable: L(
+            '按项目包版本阅读一次渲染流程，追踪 Pass 调度与资源分配。',
+            'プロジェクトのパッケージバージョンに合わせて描画フローを読解し、Pass実行順とリソース確保を追跡する。',
+            'Trace one full rendering flow for the project package version, following pass scheduling and resource allocation.',
           ),
         },
       ],
@@ -419,19 +521,73 @@ export const WORK_TRACK: RoadmapTrack = {
       tag: L('贯穿全程', '全工程共通', 'Cross-cutting'),
       tone: 'all',
       goal: L(
-        '将 AI、测试、代码审查与美术自动化整合到生产流程。',
-        'AI・テスト・コードレビュー・アート自動化を制作ワークフローへ統合する。',
-        'Integrate AI, automated testing, code review, and art automation into production workflows.',
+        '不新增单独的学习时间，也不追逐每个 AI 模型。将工程化知识嵌入双 P0 的实际练习。',
+        '別枠の学習時間を増やさず、各AIモデルを追いかけすぎない。エンジニアリング知識を2つのP0演習に組み込む。',
+        'Add no separate study hours and avoid chasing every model release; embed engineering discipline directly into both P0 tracks.',
       ),
       items: [
         {
           id: 'mod-deep-5',
-          title: L('AI 工程化与管线自动化', 'AI活用とパイプライン自動化', 'AI Workflows & Pipeline Automation'),
-          resources: [L('Codex 官方文档、Unity Test Framework、Maya Python API', 'Codex 公式ドキュメント、Unity Test Framework、Maya Python API', 'Codex Docs, Unity Test Framework, Maya Python API')],
+          title: L('1. 上下文与 Agent', '1. コンテキストと Agent', '1. Context & Agents'),
+          resources: [L('Codex 官方文档（按当前工具版本）', 'Codex 公式ドキュメント（現行バージョン準拠）', 'Codex Official Docs (current tool version)')],
           focus: L(
-            '上下文组织、Agent、自动化测试、资源审核、管线自动化。',
-            'コンテキスト設計、エージェント、自動テスト、アセット検証、パイプライン自動化。',
-            'Context engineering, agents, automated tests, asset validation, and pipeline automation.',
+            '需求、约束、仓库规则、小步提交、验收条件。',
+            '要件、制約、リポジトリ規約、小さなコミット、検収条件。',
+            'Requirements, constraints, repo rules, small commits, and acceptance criteria.',
+          ),
+          deliverable: L(
+            '在生成代码前写清接口、性能预算、测试要求。',
+            'コード生成前にインターフェース、性能予算、テスト要件を明記する。',
+            'Specify interfaces, performance budgets, and test requirements before generating code.',
+          ),
+        },
+        {
+          id: 'mod-ai-2',
+          title: L('2. 验证与自动化', '2. 検証と自動化', '2. Verification & Automation'),
+          resources: [
+            { label: L('Unity Test Framework', 'Unity Test Framework', 'Unity Test Framework'), href: 'https://docs.unity.cn/Manual/test-framework/test-framework-introduction.html' },
+            L('；', '；', '; '),
+            { label: L('Google Code Review 指南', 'Google Code Review ガイド', 'Google Code Review Guide'), href: 'https://google.github.io/eng-practices/review/reviewer/looking-for.html' },
+          ],
+          focus: L(
+            '测试、静态检查、回归、diff、失败回滚。',
+            'テスト、静的解析、回帰確認、diff、失敗時のロールバック。',
+            'Testing, static checks, regressions, diffs, and failure rollback.',
+          ),
+          deliverable: L(
+            '让 AI 输出测试与改动理由，自己确认关键结果。',
+            'AIにテストと変更理由を出力させ、重要な結果は自分で確認する。',
+            'Have AI output tests and rationale while you verify key results yourself.',
+          ),
+        },
+        {
+          id: 'mod-ai-3',
+          title: L('3. 美术管线自动化', '3. アートパイプライン自動化', '3. Art Pipeline Automation'),
+          resources: [L('Maya Python API', 'Maya Python API', 'Maya Python API')],
+          focus: L(
+            'Python、Maya Python API、资源检查、批处理。',
+            'Python、Maya Python API、アセット検証、バッチ処理。',
+            'Python, Maya Python API, asset validation, and batch processing.',
+          ),
+          deliverable: L(
+            '针对已理解的美术流程做小型校验脚本；先人工确认规则。',
+            '理解済みのアート工程向けに小型検証スクリプトを作成し、先にルールを手動確認する。',
+            'Build small validation scripts for art steps you already understand; confirm rules manually first.',
+          ),
+        },
+        {
+          id: 'mod-ai-4',
+          title: L('4. 工具集成（后续）', '4. ツール連携（今後）', '4. Tool Integration (Later)'),
+          resources: [L('所用工具官方文档', '利用ツールの公式ドキュメント', 'Official docs for adopted tools')],
+          focus: L(
+            'MCP、工具调用、权限与数据边界。',
+            'MCP、ツール呼び出し、権限とデータ境界。',
+            'MCP, tool calling, permissions, and data boundaries.',
+          ),
+          deliverable: L(
+            '仅在存在明确生产需求时学习，不作为当前必修。',
+            '明確な制作ニーズがある時のみ学習し、現時点の必須にはしない。',
+            'Study only when a concrete production need arises; not mandatory now.',
           ),
         },
       ],
@@ -450,25 +606,34 @@ export const OFF_WORK_TRACK: RoadmapTrack = {
       tag: L('每日 1h', '毎日 1h', '1h / day'),
       tone: 'p0',
       goal: L(
-        '每天约 1 小时，Krenz 绘画基础系列；透视、结构、明暗、色彩、构图，逐步发展原创表达。',
-        '毎日約1時間、Krenz基礎講座を中心にパース・構造・明暗・色彩・構図を学び、オリジナル表現へつなげる。',
-        'About 1 hour daily with Krenz art fundamentals: perspective, structure, value, color, and composition toward original visual expression.',
+        '板绘与美术基础是当前唯一新增的业余专业主线。每周约 7–9 小时，透视与结构 → 光影与色彩 → 动态与构成，不叠加个人 Demo。',
+        'デジタルペイントが現在唯一追加する業務外の専門主軸。週7〜9時間、パースと構造 → 光影と色彩 → 動態と構成の順で進め、個人デモは重ねない。',
+        'Digital painting is the only active off-work technical/art track (~7–9 hours/week): perspective & structure → light & color → dynamics & composition, with no personal demo added.',
       ),
       items: [
         {
           id: 'off-draw-1',
           title: L('1. 板绘基础与透视', '1. 基礎描画とパース', '1. Drawing Basics & Perspective'),
-          resources: [L('Krenz 绘画基础系列', 'Krenz 絵画基礎シリーズ', 'Krenz Art Fundamentals')],
+          resources: [
+            { label: L('Krenz 官方课程', 'Krenz 公式コース', 'Krenz Official Courses'), href: 'https://krenz.art/' },
+            L('；', '；', '; '),
+            { label: L('基础透视与结构', '基礎パースと構造', 'Perspective & Structure'), href: 'https://krenz.art/course_perspective' },
+          ],
           focus: L(
-            '线条控制、几何体透视、空间感与基本造型训练。',
-            '線画コントロール、幾何学パース、空間認識と基本造形トレーニング。',
-            'Line control, geometric perspective, spatial depth, and basic form construction.',
+            '透视与结构起步：线条控制、几何体透视、空间感与基本造型训练。',
+            'パースと構造の導入：線画コントロール、幾何学パース、空間認識と基本造形。',
+            'Perspective & structure foundations: line control, geometric perspective, spatial depth, and basic form.',
+          ),
+          deliverable: L(
+            '每次课程配套练习；逐步形成自己的视觉表达。',
+            '各講座の課題演習をこなし、段階的に自分の視覚表現を形づくる。',
+            'Complete exercises for every lesson and gradually build personal visual expression.',
           ),
         },
         {
           id: 'off-draw-2',
           title: L('2. 人体结构', '2. 人体構造', '2. Anatomy & Figure Structure'),
-          resources: [L('Krenz 绘画基础系列', 'Krenz 絵画基礎シリーズ', 'Krenz Art Fundamentals')],
+          resources: [{ label: L('Krenz 官方课程', 'Krenz 公式コース', 'Krenz Official Courses'), href: 'https://krenz.art/' }],
           focus: L(
             '比例、体块穿插、动态速写与核心解剖结构。',
             '比率、ブロック構成、ジェスチャードローイングと主要解剖構造。',
@@ -478,7 +643,7 @@ export const OFF_WORK_TRACK: RoadmapTrack = {
         {
           id: 'off-draw-3',
           title: L('3. 色彩与光影', '3. 色彩と光影', '3. Color & Lighting'),
-          resources: [L('Krenz 绘画基础系列', 'Krenz 絵画基礎シリーズ', 'Krenz Art Fundamentals')],
+          resources: [{ label: L('Krenz 官方课程', 'Krenz 公式コース', 'Krenz Official Courses'), href: 'https://krenz.art/' }],
           focus: L(
             '素描关系、二分明暗、冷暖对比与材质光影表达。',
             '明暗設計、二値化、寒暖コントラストと質感の光表現。',
@@ -488,7 +653,7 @@ export const OFF_WORK_TRACK: RoadmapTrack = {
         {
           id: 'off-draw-4',
           title: L('4. 构图与审美', '4. 構図と審美眼', '4. Composition & Aesthetics'),
-          resources: [L('日常速涂与大师分析', 'デイリースケッチ・名作分析', 'Daily sketches & master studies')],
+          resources: [L('动态与构成；日常速涂与大师分析', '動態と構成；デイリースケッチ・名作分析', 'Dynamics & composition; daily sketches & master studies')],
           focus: L(
             '视觉引导、黑白灰布局、节奏感与画面氛围控制。',
             '視線誘導、白黒グレー配分、リズム感と画面の雰囲気設計。',
@@ -513,18 +678,24 @@ export const OFF_WORK_TRACK: RoadmapTrack = {
       tag: L('暂缓', '保留中', 'On hold'),
       tone: 'p2',
       goal: L(
-        '当前暂缓，不再增加额外专业学习时长。',
-        '現在は保留し、追加の専門学習時間は増やさない。',
-        'Paused for now to avoid expanding extra technical study hours.',
+        '等双 P0 稳定后评估，将一部分现有时间转入作品，不额外加时。',
+        '2つのP0が安定した段階で評価し、既存時間の一部を充当（追加時間は増やさない）。',
+        'Evaluate once both P0 tracks stabilize, reallocating existing time rather than adding extra hours.',
       ),
       items: [
         {
           id: 'off-tech-1',
-          title: L('小型风格化技术美术作品', '小型スタイライズド TA 作品', 'Small Stylized Tech Art Piece'),
+          title: L('小型风格化渲染作品', '小型スタイライズド描画作品', 'Small Stylized Rendering Piece'),
+          resources: [L('利用前述学习成果', 'これまでの学習成果を活用', 'Built from earlier roadmap outcomes')],
           focus: L(
-            '后续将技术、美术与 AI 结合，制作高质量小型风格化作品，而非一开始就做完整游戏。',
-            '今後、技術・アート・AIを組み合わせて高品質な小型スタイライズド作品を制作する（最初からフルゲームは作らない）。',
-            'Later combine tech, art, and AI into focused, high-craft stylized pieces rather than starting with a full game.',
+            '画面表现、技术原理与性能数据兼备的小型风格化渲染作品。',
+            'ビジュアル表現・技術原理・性能データを備えた小型スタイライズド描画作品。',
+            'Focused stylized rendering piece combining visual craft, technical principles, and profiling data.',
+          ),
+          deliverable: L(
+            '等双 P0 稳定后评估启动，不额外增加总学习时长。',
+            '2つのP0安定後に開始判断し、総学習時間は増やさない。',
+            'Reassess after both P0 tracks stabilize without increasing total study hours.',
           ),
         },
       ],
@@ -535,18 +706,18 @@ export const OFF_WORK_TRACK: RoadmapTrack = {
       tag: L('远期', '長期', 'Long-term'),
       tone: 'p2',
       goal: L(
-        '长期探索方向，当前不增加任务。',
-        '長期的な探究テーマとし、現時点ではタスクを追加しない。',
-        'Long-term exploration; no active tasks added at this stage.',
+        '探索原创产品，暂不安排课程，不启动新项目。',
+        'オリジナルプロダクトの探究。現時点で講座は組まず、新規プロジェクトも開始しない。',
+        'Explore original products later; no courses scheduled and no new project started now.',
       ),
       items: [
         {
           id: 'off-indie-1',
-          title: L('独立游戏原型探索', 'インディーゲーム試作探究', 'Indie Game Prototype Exploration'),
+          title: L('探索原创产品', 'オリジナルプロダクト探究', 'Original Product Exploration'),
           focus: L(
-            '长期探索方向，等待技术与美术基础稳固后再择机启动。',
-            '技術と美術の基礎が固まった段階で改めて検討する長期目標。',
-            'Revisit once technical and art fundamentals are firmly established.',
+            '长期探索方向，暂不安排课程，不启动新项目。',
+            '長期目標として保持し、現時点では着手しない。',
+            'Long-term direction; no active courses or project kickoff at this stage.',
           ),
         },
       ],
@@ -557,9 +728,9 @@ export const OFF_WORK_TRACK: RoadmapTrack = {
       tag: L('独立安排', '別枠継続', 'Separate track'),
       tone: 'neutral',
       goal: L(
-        '保持职场口语专项训练，服务于跨国团队沟通。',
-        'ビジネス英会話の集中トレーニングを継続し、グローバル連携に活かす。',
-        'Maintain focused workplace speaking practice for cross-border collaboration.',
+        '继续职场会议表达、技术决策与跨国协作训练。',
+        '会議での発言、技術判断、国際協業のトレーニングを継続。',
+        'Continue training for workplace meetings, technical decision-making, and cross-border collaboration.',
       ),
       items: [
         {
@@ -579,9 +750,9 @@ export const OFF_WORK_TRACK: RoadmapTrack = {
       tag: L('独立安排', '別枠継続', 'Separate track'),
       tone: 'neutral',
       goal: L(
-        '按现有计划系统推进，不计入额外 1 小时专业学习预算。',
-        '既存プランで体系的に継続（業務外1時間の専門学習枠には含めない）。',
-        'Continue systematically on the existing schedule, outside the 1-hour daily art budget.',
+        '保持系统学习，服务日本同事及 TPC 对接；不因为学习专业而新增语言时间或改变既有计划。',
+        '体系学習を維持し日本の同僚やTPC連携に活かす。専門学習のために語学時間を増やしたり既存計画を変えない。',
+        'Keep systematic study to collaborate with Japanese colleagues and TPC without adding language hours or altering the existing plan.',
       ),
       items: [
         {
@@ -597,62 +768,71 @@ export const OFF_WORK_TRACK: RoadmapTrack = {
     },
   ],
   footnote: L(
-    '语言学习不计入额外 1 小时专业学习预算；本次没有重新规定语言学习时长。',
-    '語学学習は業務外1時間の専門学習枠に含みません。語学の学習時間は今回変更していません。',
-    'Language study is outside the extra 1-hour daily art budget; language study hours remain on their own schedule.',
+    '语言学习沿用独立计划，不计入额外 1 小时专业学习预算。',
+    '語学学習は独立した既存計画を継続し、業務外1時間の専門学習枠に含みません。',
+    'Language study stays on its own schedule and is not counted in the extra 1-hour daily art budget.',
   ),
 };
 
 export const STARTUP_CHECKLIST: ChecklistItem[] = [
   {
     id: 'start-p0-csharp',
-    prefix: L('工作内 P0：', '業務内 P0：', 'Work P0: '),
+    prefix: L('工作内：', '業務内：', 'Work: '),
     text: L(
-      '启动 Code Monkey C# Intermediate，配合 Code Review 练习。',
-      'Code Monkey C# Intermediate を開始し、コードレビュー演習と併用する。',
-      'Start Code Monkey C# Intermediate alongside Codex code-review drills.',
+      '打开 Code Monkey Intermediate 独立入口，从中级语法开始，已掌握章节跳过。',
+      'Code Monkey Intermediate 単独入口を開き、中級文法から開始（習得済み章はスキップ）。',
+      'Open Code Monkey Intermediate directly, start with intermediate syntax, and skip mastered chapters.',
     ),
   },
   {
     id: 'start-p0-blender',
-    prefix: L('工作内 P0：', '業務内 P0：', 'Work P0: '),
+    prefix: L('工作内：', '業務内：', 'Work: '),
     text: L(
-      '启动 Maya 核心三维流程，先学习建模，再依序完成拓扑、UV、绑定与动画。',
-      'Mayaによる3D制作フローを開始し、モデリングからトポロジ・UV・リギング・アニメーションへ順に進める。',
-      'Start the Maya 3D pipeline with modeling first, then progress through topology, UVs, rigging, and animation.',
+      '启动 Maya 核心三维流程，先学习建模，确定一个贯穿流程的简单资产。',
+      'Mayaによる3D制作フローを開始し、モデリングから始めて全工程を通すシンプルなアセットを1つ決める。',
+      'Start the Maya 3D pipeline with modeling first and pick one simple asset to carry end-to-end.',
+    ),
+  },
+  {
+    id: 'start-p0-review',
+    prefix: L('工作内：', '業務内：', 'Work: '),
+    text: L(
+      '完成第一次独立 Review 练习，记录一项薄弱点并验证。',
+      '初回自力コードレビュー演習を行い、弱点を1つ記録して検証する。',
+      'Complete your first independent code-review drill, log one weak spot, and verify it.',
     ),
   },
   {
     id: 'start-p1-games101',
-    prefix: L('工作内 P1：', '業務内 P1：', 'Work P1: '),
+    prefix: L('工作内（有余力）：', '業務内（余力があれば）：', 'Work (if time allows): '),
     text: L(
-      '用少量时间推进 GAMES101，不抢占双 P0 的学习预算。',
-      '少量の時間で GAMES101 を進め、2つのP0の学習枠を圧迫しない。',
-      'Advance GAMES101 with a small time slice without taking budget away from the two P0 tracks.',
+      '推进 GAMES101，不抢占双 P0 的学习预算。',
+      'GAMES101 を進め、2つのP0の学習枠を圧迫しない。',
+      'Advance GAMES101 without taking budget away from the two P0 tracks.',
     ),
   },
   {
     id: 'start-offwork-draw',
     prefix: L('工作外：', '業務外：', 'Off-work: '),
     text: L(
-      '每日约 1 小时板绘，暂不启动私人技术 Demo。',
-      '毎日約1時間のデジタルペイントを継続し、個人テックデモは開始しない。',
-      'Practice digital painting ~1 hour daily; keep personal tech demos paused.',
+      'Krenz 透视与结构，按每天约 1 小时执行。',
+      'Krenz パースと構造を毎日約1時間で継続する。',
+      'Follow Krenz Perspective & Structure at roughly 1 hour per day.',
     ),
   },
 ];
 
 export const REVIEW_PRINCIPLE = {
-  title: L('复盘原则：', '振り返り原則：', 'Review Principle: '),
+  title: L('最终原则：', '最終原則：', 'Core Principle: '),
   body: L(
-    '课程学习必须有可验证的能力产出。根据外包交付和 AI 代码 Review 的实际需求调整两个 P0 的比例，不因新知识有价值就再增加学习战线。',
-    '学習には検証可能なアウトプットを必須とする。外注進行とAIコードレビューの実需に応じて2つのP0の比率を調整し、面白さだけで学習戦線を増やさない。',
-    'Every course must produce verifiable capability outputs. Adjust the ratio between the two P0 tracks based on real outsourcing and AI review needs, without opening new fronts just because a topic sounds valuable.',
+    '系统学习不是为了囤积知识，而是形成对 AI 代码、美术资源与技术方案的独立判断力。能力可以分阶段建立，不要求同时学完。',
+    '体系学習は知識の蓄積ではなく、AIコード・美術アセット・技術方針に対する独立した判断力を養うためのもの。能力は段階的に築き、同時完了を求めない。',
+    'Structured study is not about hoarding knowledge—it is about building independent judgment over AI code, art assets, and technical direction. Build capabilities in stages rather than all at once.',
   ),
   sub: L(
-    '工作内可用时间未确定，不设固定完课日期。',
-    '業務内で確保できる時間が未確定のため、固定の完了日は設けない。',
-    'Available study time at work is not fixed, so no rigid completion dates are set.',
+    '每四周复盘一次：C# 是否能独立定位更多风险？美术是否完成了一个可展示、可验收的流程环节？如果外包交付临近，临时增加美术比例；如果高风险代码增多，优先保障 Review。不设固定完课日期。',
+    '4週間ごとに振り返る：C#で自力のリスク特定が増えたか、アートで検証可能な工程が1つ完了したか。外注納期が近ければアート比率を一時増やし、高リスクコードが増えればレビューを優先。固定の完了日は設けない。',
+    'Review every 4 weeks: Are you catching more C# risks independently? Did you complete one demonstrable art pipeline stage? Shift temporarily toward art near outsourcing milestones, or prioritize review when high-risk code rises. No fixed completion dates.',
   ),
 };
 
