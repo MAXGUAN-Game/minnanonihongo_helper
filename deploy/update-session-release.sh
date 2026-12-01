@@ -33,7 +33,9 @@ version=$(node -p 'require(process.argv[1]).version' "$source_dir/package.json")
 old_dependencies=$(docker run --rm --network none --read-only --entrypoint node "$old_image" -p 'JSON.stringify([require("./package.json").dependencies,require("./package.json").devDependencies])')
 new_dependencies=$(node -p 'JSON.stringify([require(process.argv[1]).dependencies,require(process.argv[1]).devDependencies])' "$source_dir/package.json")
 if [[ "$old_dependencies" == "$new_dependencies" ]]; then
-  docker build --pull=false --build-arg "BASE_IMAGE=$old_image" -f "$source_dir/Dockerfile.reuse" --label "org.opencontainers.image.revision=$commit" --label "org.opencontainers.image.version=$version" -t "nihongo-web:v$version" "$source_dir"
+  base_tag="nihongo-web:reuse-base-${commit:0:8}"
+  docker tag "$old_image" "$base_tag"
+  docker build --pull=false --build-arg "BASE_IMAGE=$base_tag" -f "$source_dir/Dockerfile.reuse" --label "org.opencontainers.image.revision=$commit" --label "org.opencontainers.image.version=$version" -t "nihongo-web:v$version" "$source_dir"
 else
   docker build --pull=false --label "org.opencontainers.image.revision=$commit" --label "org.opencontainers.image.version=$version" -t "nihongo-web:v$version" "$source_dir"
 fi
