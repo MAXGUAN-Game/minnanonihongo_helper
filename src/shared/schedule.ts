@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const categories = ['japanese', 'jp', 'japanese_italki', 'fitness', 'game', 'graphics', 'ta', 'english', 'english_human', 'japanese_drama', 'american_drama', 'routine'] as const;
+const categories = ['japanese', 'jp', 'japanese_italki', 'fitness', 'game', 'graphics', 'ta', 'english', 'english_human', 'japanese_drama', 'american_drama', 'csharp_eng', 'art_3d', 'drawing_art', 'personal_tech_art', 'routine'] as const;
 const event = z.object({
   id: z.string().min(1).max(200), day: z.number().int().min(0).max(6),
   start: z.number().int().min(0).max(1439), end: z.number().int().min(1).max(1440),

@@ -55,4 +55,24 @@ describe('server schedule storage', () => {
       expect(await readFile(path.join(temporary, 'weekly-schedule.json'), 'utf8')).toBe('damaged-test-fixture');
     } finally { await app.close(); await rm(temporary, { recursive: true, force: true }); }
   });
+  it('accepts the new TA roadmap categories in events and filters', async () => {
+    const temporary = await mkdtemp(path.join(tmpdir(), 'nihongo-schedule-cats-'));
+    const app = buildApp({ dataDir: temporary });
+    const headers = { host: '127.0.0.1' };
+    try {
+      const next = {
+        ...state,
+        events: [
+          { id: 'rm-1', day: 0, start: 600, end: 660, category: 'csharp_eng', title: 'C# 中高级语法', notes: '' },
+          { id: 'rm-2', day: 1, start: 600, end: 660, category: 'art_3d', title: 'Maya 建模', notes: '' },
+          { id: 'rm-3', day: 2, start: 1200, end: 1260, category: 'drawing_art', title: 'Krenz 透视', notes: '' },
+          { id: 'rm-4', day: 5, start: 900, end: 960, category: 'personal_tech_art', title: '风格化渲染作品', notes: '' },
+        ],
+        view: { ...state.view, filter: 'csharp_eng' },
+      };
+      const saved = await app.inject({ method: 'PUT', url: '/api/schedule', headers, payload: { revision: null, state: next } });
+      expect(saved.statusCode).toBe(200);
+      expect(saved.json().state.events.map((e: { category: string }) => e.category)).toEqual(['csharp_eng', 'art_3d', 'drawing_art', 'personal_tech_art']);
+    } finally { await app.close(); await rm(temporary, { recursive: true, force: true }); }
+  });
 });
