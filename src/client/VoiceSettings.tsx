@@ -132,6 +132,7 @@ export function VoiceSettings({ speech, notice, deployment = 'local' }: { speech
     try {
       await api('/voice/cache', { method: 'DELETE' });
       if (!alive.current) return;
+      window.dispatchEvent(new Event('voice-cache-cleared'));
       setConfirmClear(false);
       await loadCache();
       setMessage(translate('缓存已清理，声音设置仍然保留。'));

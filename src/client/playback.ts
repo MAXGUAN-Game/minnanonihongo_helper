@@ -5,6 +5,8 @@ import { japaneseVoice, nativeJapaneseText, systemVoices } from './japanese-voic
 
 export type PlaybackStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'blocked' | 'buffering' | 'error';
 type SpeechText = string | { jp: string; kana: string };
+const MAX_VOICE_MEMORY_BYTES = 16 * 1024 * 1024;
+const VOICE_SETTINGS_TTL_MS = 60_000;
 
 export function useSpeech(onError: (message: string) => void) {
   const engines = useRef(new Map<string, PlayerVoiceEngine>());
@@ -29,6 +31,9 @@ export function useSpeech(onError: (message: string) => void) {
   const voices = useRef<SpeechSynthesisVoice[]>([]);
   const utterances = useRef<SpeechSynthesisUtterance[]>([]);
   const activeRequest = useRef<AbortController | null>(null);
+  const voiceSettings = useRef<{ value: VoiceSettings; fetchedAt: number } | null>(null);
+  const voiceClips = useRef(new Map<string, Blob>());
+  const voiceClipBytes = useRef(0);
   const activeAudio = useRef<HTMLAudioElement | null>(null);
   const playActive = useRef<((restart?: boolean) => void) | null>(null);
   const pauseActive = useRef<(() => void) | null>(null);
@@ -41,6 +46,22 @@ export function useSpeech(onError: (message: string) => void) {
   const update = useCallback((next: PlaybackStatus) => { phase.current = next; setStatus(next); }, []);
   const wake = useCallback(() => { for (const resolve of waiters.current) resolve(); waiters.current.clear(); }, []);
   const resetTimeline = useCallback(() => { setPosition(0); setDuration(null); setCanSeek(false); setSeekUnavailableReason('音频准备好后可快退或快进。'); }, []);
+  const clearVoiceCache = useCallback(() => {
+    voiceSettings.current = null; voiceClips.current.clear(); voiceClipBytes.current = 0;
+  }, []);
+  const rememberVoiceClip = useCallback((key: string, clip: Blob) => {
+    if (clip.size > MAX_VOICE_MEMORY_BYTES) return;
+    const previous = voiceClips.current.get(key);
+    if (previous) voiceClipBytes.current -= previous.size;
+    voiceClips.current.delete(key);
+    voiceClips.current.set(key, clip); voiceClipBytes.current += clip.size;
+    while (voiceClipBytes.current > MAX_VOICE_MEMORY_BYTES) {
+      const oldest = voiceClips.current.keys().next().value;
+      if (!oldest) break;
+      voiceClipBytes.current -= voiceClips.current.get(oldest)!.size;
+      voiceClips.current.delete(oldest);
+    }
+  }, []);
   const stop = useCallback(() => {
     epoch.current++; token.current++; paused.current = false; hasSource.current = false; source.current = undefined;
     activeRequest.current?.abort(); activeRequest.current = null;
@@ -243,9 +264,15 @@ export function useSpeech(onError: (message: string) => void) {
     let selectedProvider: VoiceSettings['provider'] | undefined;
     void (async () => {
       try {
-        const response = await fetch('/api/voice/settings', { signal: request.signal });
-        if (!response.ok) throw new Error('无法读取语音设置。');
-        const settings = await response.json() as VoiceSettings;
+        let storedSettings = voiceSettings.current?.value;
+        if (!storedSettings || Date.now() - voiceSettings.current!.fetchedAt >= VOICE_SETTINGS_TTL_MS) {
+          const response = await fetch('/api/voice/settings', { signal: request.signal });
+          if (!response.ok) throw new Error('无法读取语音设置。');
+          storedSettings = await response.json() as VoiceSettings;
+          if (current !== token.current) return;
+          voiceSettings.current = { value: storedSettings, fetchedAt: Date.now() };
+        }
+        const settings = { ...storedSettings };
         if (engine && engine !== 'default') settings.provider = engine;
         if (current !== token.current) return;
         selectedProvider = settings.provider;
@@ -277,12 +304,20 @@ export function useSpeech(onError: (message: string) => void) {
         for (index = 0; index < lines.length; index++) {
           if (!await waitUntilReady(current)) return;
           update('loading');
-          const clip = await fetch('/api/voice/synthesize', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ text: lines[index].kana || lines[index].text, rate, speaker: speakerFor(index) ?? (index % 2 ? 'secondary' : 'primary'), ...(engine === 'minimax' ? { provider: 'minimax' } : {}) }), signal: request.signal,
-          });
-          if (!clip.ok) { const failure = await clip.json().catch(() => ({})); throw new Error(typeof failure.error === 'string' ? failure.error : '云端语音暂时没有响应。'); }
-          const blob = await clip.blob();
+          const spokenText = lines[index].kana || lines[index].text;
+          const speaker = speakerFor(index) ?? (index % 2 ? 'secondary' : 'primary');
+          const key = JSON.stringify([settings.model, settings.voice, settings.secondaryVoice, settings.alternateSpeakers, settings.speed, spokenText, rate, speaker]);
+          let blob = voiceClips.current.get(key);
+          if (blob) { voiceClips.current.delete(key); voiceClips.current.set(key, blob); }
+          else {
+            const clip = await fetch('/api/voice/synthesize', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ text: spokenText, rate, speaker, ...(engine === 'minimax' ? { provider: 'minimax' } : {}) }), signal: request.signal,
+            });
+            if (!clip.ok) { const failure = await clip.json().catch(() => ({})); throw new Error(typeof failure.error === 'string' ? failure.error : '云端语音暂时没有响应。'); }
+            blob = await clip.blob();
+            if (current === token.current) rememberVoiceClip(key, blob);
+          }
           if (current !== token.current) return;
           await playAudio(URL.createObjectURL(blob), current, true, false, dialogueAudio);
         }
@@ -302,7 +337,7 @@ export function useSpeech(onError: (message: string) => void) {
         systemSay(lines.slice(index));
       } finally { if (activeRequest.current === request) activeRequest.current = null; }
     })();
-  }, [stop, update, waitUntilReady, playAudio]);
+  }, [stop, update, waitUntilReady, playAudio, rememberVoiceClip]);
   const playUrl = useCallback((url: string, name = '音频', id?: string) => {
     stop();
     if (id) mediaSources.current.add(id);
@@ -420,16 +455,17 @@ export function useSpeech(onError: (message: string) => void) {
     document.addEventListener('visibilitychange', hidden);
     window.addEventListener('keydown', captureKeydown, true);
     window.addEventListener('keydown', spaceKeydown); window.addEventListener('keyup', keyup, true); window.addEventListener('blur', blur);
-    window.addEventListener('voice-settings-changed', stop); window.addEventListener('nihongo-recording-start', stop);
+    const voiceChanged = () => { clearVoiceCache(); stop(); };
+    window.addEventListener('voice-settings-changed', voiceChanged); window.addEventListener('voice-cache-cleared', clearVoiceCache); window.addEventListener('nihongo-recording-start', stop);
     return () => {
       stop();
       if ('speechSynthesis' in window) window.speechSynthesis.removeEventListener('voiceschanged', changed);
       document.removeEventListener('visibilitychange', hidden);
       window.removeEventListener('keydown', captureKeydown, true);
       window.removeEventListener('keydown', spaceKeydown); window.removeEventListener('keyup', keyup, true); window.removeEventListener('blur', blur);
-      window.removeEventListener('voice-settings-changed', stop); window.removeEventListener('nihongo-recording-start', stop);
+      window.removeEventListener('voice-settings-changed', voiceChanged); window.removeEventListener('voice-cache-cleared', clearVoiceCache); window.removeEventListener('nihongo-recording-start', stop);
     };
-  }, [stop, pause, togglePlayback, seekBy, replay]);
+  }, [stop, pause, togglePlayback, seekBy, replay, clearVoiceCache]);
   const setSourceEngine = useCallback((id: string, engine: PlayerVoiceEngine) => {
     if (source.current === id) { stop(); source.current = id; setSourceId(id); }
     if (engine === 'default') engines.current.delete(id); else engines.current.set(id, engine);

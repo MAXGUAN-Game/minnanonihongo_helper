@@ -329,6 +329,26 @@ const drain = (page: Page) => page.evaluate(async () => {
 });
 
 describe('voice playback in the browser', () => {
+  it('replays a generated clip from memory and invalidates it when voice settings change', async () => {
+    const { page, context, requests, settingsRequests } = await pageFor();
+    try {
+      await page.getByRole('button', { name: 'Replay', exact: true }).click();
+      await expect.poll(async () => (await clips(page)).length).toBe(1);
+      await finish(page, 0);
+      await page.getByRole('button', { name: 'Replay', exact: true }).click();
+      await expect.poll(async () => (await clips(page)).length).toBe(2);
+      expect(requests).toHaveLength(1);
+      expect(settingsRequests).toEqual(['GET']);
+      await page.evaluate(() => window.dispatchEvent(new Event('voice-settings-changed')));
+      await page.getByRole('button', { name: 'Replay', exact: true }).click();
+      await expect.poll(() => requests.length).toBe(2);
+      expect(settingsRequests).toEqual(['GET', 'GET']);
+      await page.evaluate(() => window.dispatchEvent(new Event('voice-cache-cleared')));
+      await page.getByRole('button', { name: 'Replay', exact: true }).click();
+      await expect.poll(() => requests.length).toBe(3);
+      expect(settingsRequests).toEqual(['GET', 'GET', 'GET']);
+    } finally { await context.close(); }
+  });
   it('changes media speed without another synthesis and restarts a dialogue from its first line', async () => {
     const { page, context, requests } = await pageFor();
     try {
@@ -342,8 +362,9 @@ describe('voice playback in the browser', () => {
       await finish(page, 0);
       await expect.poll(() => requests.length).toBe(2);
       await page.getByRole('button', { name: 'Restart', exact: true }).click();
-      await expect.poll(() => requests.length).toBe(3);
-      expect(requests[2]!.text).toBe(lines[0]);
+      await expect.poll(async () => (await clips(page)).length).toBe(3);
+      expect(requests).toHaveLength(2);
+      expect((await clips(page))[2]!.plays).toBe(1);
     } finally { await context.close(); }
   });
 
@@ -351,12 +372,13 @@ describe('voice playback in the browser', () => {
     const { page, context, requests } = await pageFor({ provider: 'system' });
     try {
       await page.getByRole('button', { name: 'Sequence', exact: true }).click();
-      await expect.poll(async () => (await local(page)).length).toBe(3);
-      await page.evaluate(() => window.__voiceMock.local[1]!.onstart?.(new Event('start')));
+      await expect.poll(async () => (await local(page)).length).toBe(1);
+      await page.evaluate(() => window.__voiceMock.local[0]!.onend?.(new Event('end')));
+      await expect.poll(async () => (await local(page)).length).toBe(2);
       await page.getByTestId('sequence').getByRole('button', { name: '快放', exact: true }).click();
-      await expect.poll(async () => (await local(page)).length).toBe(5);
-      expect((await local(page)).slice(3).map(item => item.text)).toEqual(lines.slice(1));
-      expect((await local(page))[3]!.rate).toBe(.65 * 1.25);
+      await expect.poll(async () => (await local(page)).length).toBe(3);
+      expect((await local(page))[2]!.text).toBe(lines[1]);
+      expect((await local(page))[2]!.rate).toBe(.65 * 1.25);
       expect(requests).toEqual([]);
     } finally { await context.close(); }
   });
