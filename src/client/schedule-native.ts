@@ -16,7 +16,7 @@ export function mountSchedule(host: HTMLElement, storage: Pick<Storage, 'getItem
   parsed.querySelectorAll('script, style').forEach(node => node.remove());
   const root = host.shadowRoot ?? host.attachShadow({ mode: 'open' });
   const scopedStyles = `${styles}\n${theme}\n${layout}`
-    .replaceAll(':root', ':host').replace(/\bbody\b/g, '.schedule-document')
+    .replaceAll(':root', ':host').replace(/(?<![-\w])body(?![-\w])/g, '.schedule-document')
     .replace(/\.large-text /g, ':host(.large-text) ')
     .replace(/(font-size|line-height):\s*([\d.]+)px/g, (_match, property, value) => `${property}:${Number(value) * 1.5}px`);
   root.innerHTML = `<style>${scopedStyles}</style><div class="schedule-document">${parsed.body.innerHTML}</div>`;
@@ -40,9 +40,7 @@ export function mountSchedule(host: HTMLElement, storage: Pick<Storage, 'getItem
       measuredHeader = header;
       measuredWidth = board.clientWidth;
     }
-    const bounds = board.getBoundingClientRect();
-    const height = header?.offsetHeight ?? 112;
-    host.style.setProperty('--schedule-header-shift', `${Math.max(0, Math.min(-bounds.top, bounds.height - height))}px`);
+
   };
   const timelineViewport = () => {
     refreshPageLayout();
@@ -154,7 +152,6 @@ export function mountSchedule(host: HTMLElement, storage: Pick<Storage, 'getItem
     'initCategories();load();render();if(!storageBlocked)persist();return () => {cancelGestures();clearTimeout(toastTimer);};');
   if (storage !== localStorage) replace('已自动保存到此浏览器', '正在保存到服务器…');
   const disposeEngine = new Function('document', 'window', 'refreshPageLayout', 'timelineViewport', 'localStorage', `return ${engine.trim()}`)(scopedDocument, scopedWindow, refreshPageLayout, timelineViewport, storage) as () => void;
-  listen(window, 'scroll', refreshPageLayout, { passive: true });
   listen(window, 'resize', refreshPageLayout, { passive: true });
   const resize = new ResizeObserver(refreshPageLayout);
   resize.observe(board);

@@ -1,5 +1,6 @@
-/* The calendar is part of the document flow. The only local scroll is
-   horizontal navigation on narrow screens; there is no vertical scroll pane. */
+/* The calendar is part of the document flow on desktop so native CSS sticky
+   headers stick smoothly to the viewport without JS scroll-transform jitter.
+   Narrow/mobile viewports use a dedicated scroll container with native sticky axes. */
 :host{display:block;min-width:0}
 .schedule-document{background:transparent}
 .shell{max-width:none;padding:0}
@@ -9,10 +10,11 @@
 .planner{overflow:visible}
 .week-nav,.day-date{display:none}
 .planner-head{justify-content:space-between;flex-wrap:wrap}
-.board-scroll{height:auto;min-height:0;max-height:none;overflow-x:auto;overflow-y:hidden;overscroll-behavior:auto}
-.board{min-width:1100px;grid-template-columns:58px repeat(7,minmax(145px,1fr))}
-.day-head,.time-axis-head{position:relative;top:auto;height:var(--schedule-header-height,auto);transform:translateY(var(--schedule-header-shift,0px));will-change:transform}
+.board-scroll{height:auto;min-height:0;max-height:none;overflow:visible;overscroll-behavior:auto}
+.board{min-width:0;grid-template-columns:58px repeat(7,minmax(0,1fr))}
+.day-head,.time-axis-head{position:sticky;top:0;z-index:6;height:var(--schedule-header-height,auto);transform:none;will-change:auto}
 .event.brief .event-time{display:none}
+dialog{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow-y:auto}
 .stats{display:block;margin:24px 0 0;padding:22px 24px;background:var(--surface);border:1px solid var(--line);border-radius:16px}
 .summary-heading{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:16px}
 .summary-heading h2{font-size:16px;margin:0}
@@ -24,17 +26,31 @@
 .summary-dot{width:7px;height:7px;border-radius:50%}
 .summary-item strong{grid-column:2;color:var(--ink);font-size:15px}
 .page-foot{margin-top:0}
+@media(max-width:1120px){
+  .board-scroll{overflow-x:auto;overflow-y:auto;max-height:calc(100dvh - 150px);-webkit-overflow-scrolling:touch}
+  .board{grid-template-columns:48px repeat(7,minmax(165px,1fr));min-width:1203px}
+  .time-axis{position:sticky;left:0;z-index:5}
+  .time-axis-head{position:sticky;top:0;left:0;z-index:8}
+}
 @media(max-width:720px){
-  .board{grid-template-columns:48px repeat(7,185px);min-width:1343px}
+  .board-scroll{max-height:calc(100dvh - 180px)}
+  .board{grid-template-columns:46px repeat(7,175px);min-width:1271px}
   .summary-legend{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
   .stats{padding:18px 14px}
   .summary-heading h2{font-size:15px}
   .topbar{padding:0}
-  dialog{max-height:calc(100dvh - 120px);margin-block:20px auto;overflow-y:auto}
+  dialog{max-height:calc(100dvh - 110px);margin:auto;overflow-y:auto}
+}
+@media(max-width:600px){
+  .row{grid-template-columns:1fr;gap:10px}
+  .dialog-head{padding:16px 16px 12px}
+  .form-body{padding:0 16px 16px}
+  .dialog-footer{padding:12px 16px;flex-wrap:wrap;gap:8px}
+  .dialog-footer .btn{min-height:42px}
 }
 @media print{
-  .day-head,.time-axis-head{transform:none}
-  .board-scroll{overflow:visible}
+  .day-head,.time-axis-head,.time-axis{position:static;transform:none}
+  .board-scroll{overflow:visible;max-height:none}
   .board{min-width:0;grid-template-columns:repeat(7,1fr)}
   .summary-legend{grid-template-columns:repeat(4,minmax(0,1fr))}
 }

@@ -372,10 +372,39 @@
       function minutesFor(category,day) { return events().filter(e=>e.category===category&&(day===undefined||e.day===day)).reduce((sum,e)=>sum+e.end-e.start,0); }
       function element(tag,className,text) { const node=document.createElement(tag); if(className)node.className=className; if(text!==undefined)node.textContent=text; return node; }
 
+      const FOLD_CANDIDATE_BANDS=[[0,470],[600,720],[840,1080],[1410,1440]];
+      function activeFoldedBands() {
+        if(!state.view.foldRoutines)return [];
+        const focusEvents=events().filter(e=>e.category!=='routine');
+        return FOLD_CANDIDATE_BANDS.filter(([start,end])=>!focusEvents.some(e=>e.start<end&&e.end>start));
+      }
+      function visibleTimelineRanges() {
+        const bands=activeFoldedBands();
+        if(!bands.length)return [[0,1440]];
+        const ranges=[];let cursor=0;
+        for(const [start,end] of bands){if(start>cursor)ranges.push([cursor,start]);cursor=Math.max(cursor,end);}
+        if(cursor<1440)ranges.push([cursor,1440]);
+        return ranges;
+      }
+      function foldSummaryText() {
+        const bands=activeFoldedBands();
+        if(!bands.length)return '当前所有折叠时段均含非工作安排，已全部自动展开。';
+        const labels=[];
+        const hasEarly=bands.some(([s,e])=>s===0&&e===470),hasLate=bands.some(([s,e])=>s===1410&&e===1440);
+        for(const [s,e] of bands){
+          if((s===0&&e===470)||(s===1410&&e===1440))continue;
+          labels.push(`${timeText(s)}–${timeText(e)}`);
+        }
+        if(hasLate&&hasEarly)labels.push('23:30–次日 07:50');
+        else if(hasEarly)labels.push('00:00–07:50');
+        else if(hasLate)labels.push('23:30–24:00');
+        const expanded=bands.length<FOLD_CANDIDATE_BANDS.length?'（含非工作安排的时段已自动展开）':'';
+        return `整周折叠：${labels.join('、')}${expanded}。原有安排与统计保留；跨时段任务分段显示。`;
+      }
       // One mapping drives rendering, pointer placement and drag offsets.
       function timelineSegments() {
         let top=0;
-        return (state.view.foldRoutines?FOLDED_RANGES:[[0,1440]]).map(([start,end],index)=>{
+        return visibleTimelineRanges().map(([start,end],index)=>{
           const segment={start,end,top,index};top+=(end-start)*MINUTE_HEIGHT+FOLD_GAP;return segment;
         });
       }
@@ -660,7 +689,7 @@
         $('week-subtitle').textContent=`${start.getFullYear()}${end.getFullYear()!==start.getFullYear()?' — '+end.getFullYear():''} · 每周重复同一份计划`;
         $('migration-note').hidden=!state.legacyWeeks;
         $('show-routines').checked=state.view.showRoutines;
-        $('fold-routines').checked=folded;$('fold-summary').hidden=!folded;
+        $('fold-routines').checked=folded;$('fold-summary').hidden=!folded;if(folded)$('fold-summary').textContent=foldSummaryText();
         document.querySelectorAll('[data-filter]').forEach(button=>{const active=button.dataset.filter===state.view.filter;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
         $('undo-btn').disabled=!history.length;
         renderStats();
