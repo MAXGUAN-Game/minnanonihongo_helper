@@ -138,8 +138,10 @@ describe('server roadmap storage', () => {
 
 describe('TA learning roadmap content', () => {
   it('organizes work and off-work tracks with unique stable IDs', () => {
-    expect(ROADMAP_PAGE_TITLE).toBe('渡过烈火的贤人');
-    expect(ALL_TRACKS.map(track => track.title)).toEqual(['工作内', '工作外']);
+    expect(ROADMAP_PAGE_TITLE).toEqual({ 'zh-CN': '渡过烈火的贤人', 'ja-JP': '烈火を渡る賢者', 'en-US': 'The Sage Through Fire' });
+    expect(ALL_TRACKS.map(track => track.title['zh-CN'])).toEqual(['工作内', '工作外']);
+    expect(ALL_TRACKS.map(track => track.title['ja-JP'])).toEqual(['業務内', '業務外']);
+    expect(ALL_TRACKS.map(track => track.title['en-US'])).toEqual(['At Work', 'Outside Work']);
     expect(WORK_TRACK.allocation?.reduce((sum, item) => sum + item.percent, 0)).toBe(100);
     expect(WORK_TRACK.modules).toHaveLength(6);
     expect(OFF_WORK_TRACK.modules).toHaveLength(5);

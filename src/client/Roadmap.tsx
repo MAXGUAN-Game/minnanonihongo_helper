@@ -1,20 +1,26 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Briefcase, ChevronDown, Palette, Printer, RotateCcw } from 'lucide-react';
 import { api, ClientApiError } from './api';
+import { usePreferences } from './preferences';
+import type { Locale } from './localization';
 import type { RoadmapDocument, RoadmapState } from '../shared/roadmap';
 import {
   ALL_TRACKS,
   OFF_WORK_TRACK,
   REVIEW_PRINCIPLE,
   ROADMAP_PAGE_TITLE,
+  ROADMAP_UI,
   STARTUP_CHECKLIST,
   WORK_TRACK,
+  type LocalizedText,
   type RoadmapModule,
   type RoadmapTrack,
   type TextPart,
 } from './roadmap-data';
 
 const LOCAL_STORAGE_KEY = 'ta-roadmap-progress-v1';
+
+type SyncPhase = 'loading' | 'local' | 'saved' | 'saving' | 'unsynced' | 'pending' | 'conflict';
 
 function readLocalCompleted(): string[] {
   try {
@@ -33,31 +39,39 @@ function writeLocalCompleted(ids: string[]) {
   } catch { /* Ignore storage quota/privacy failures. */ }
 }
 
-function renderParts(parts: TextPart[]) {
+function pick(text: LocalizedText, locale: Locale): string {
+  return text[locale] ?? text['zh-CN'];
+}
+
+function renderParts(parts: TextPart[], locale: Locale) {
   return parts.map((part, index) => {
-    if (typeof part === 'string') return <React.Fragment key={index}>{part}</React.Fragment>;
-    return (
-      <a
-        key={part.href + index}
-        href={part.href}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="roadmap-link"
-      >
-        {part.label}
-      </a>
-    );
+    if ('href' in part) {
+      return (
+        <a
+          key={part.href + index}
+          href={part.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="roadmap-link"
+        >
+          {pick(part.label, locale)}
+        </a>
+      );
+    }
+    return <React.Fragment key={index}>{pick(part, locale)}</React.Fragment>;
   });
 }
 
 function ModuleAccordion({
   module,
+  locale,
   expanded,
   onToggleExpand,
   completed,
   onToggleItem,
 }: {
   module: RoadmapModule;
+  locale: Locale;
   expanded: boolean;
   onToggleExpand: (id: string) => void;
   completed: Set<string>;
@@ -78,8 +92,8 @@ function ModuleAccordion({
         onClick={() => onToggleExpand(module.id)}
       >
         <span className="roadmap-module-main">
-          <span className="roadmap-module-title">{module.title}</span>
-          <span className={`roadmap-tag tone-${module.tone}`}>{module.tag}</span>
+          <span className="roadmap-module-title">{pick(module.title, locale)}</span>
+          <span className={`roadmap-tag tone-${module.tone}`}>{pick(module.tag, locale)}</span>
           {module.allocation && <span className="roadmap-alloc-chip">{module.allocation}</span>}
         </span>
         <span className="roadmap-module-meta">
@@ -90,7 +104,7 @@ function ModuleAccordion({
 
       {expanded && (
         <div id={panelId} className="roadmap-module-body">
-          <p className="roadmap-module-goal">{module.goal}</p>
+          <p className="roadmap-module-goal">{pick(module.goal, locale)}</p>
           <ul className="roadmap-item-list">
             {module.items.map(item => {
               const done = completed.has(item.id);
@@ -103,11 +117,11 @@ function ModuleAccordion({
                       onChange={() => onToggleItem(item.id)}
                     />
                     <span className="roadmap-item-content">
-                      <span className="roadmap-item-title">{item.title}</span>
+                      <span className="roadmap-item-title">{pick(item.title, locale)}</span>
                       {item.resources && item.resources.length > 0 && (
-                        <span className="roadmap-item-resources">{renderParts(item.resources)}</span>
+                        <span className="roadmap-item-resources">{renderParts(item.resources, locale)}</span>
                       )}
-                      <span className="roadmap-item-focus">{item.focus}</span>
+                      <span className="roadmap-item-focus">{pick(item.focus, locale)}</span>
                     </span>
                   </label>
                 </li>
@@ -116,17 +130,17 @@ function ModuleAccordion({
           </ul>
           {module.practice && (
             <div className="roadmap-detail-block">
-              <h4>{module.practice.title}</h4>
-              <p>{module.practice.body}</p>
+              <h4>{pick(module.practice.title, locale)}</h4>
+              <p>{pick(module.practice.body, locale)}</p>
             </div>
           )}
           {module.acceptance && (
             <div className="roadmap-note">
-              <strong>{module.acceptance.title}：</strong>
-              {module.acceptance.body}
+              <strong>{pick(module.acceptance.title, locale)}{locale === 'en-US' ? ': ' : '：'}</strong>
+              {pick(module.acceptance.body, locale)}
             </div>
           )}
-          {module.footnote && <p className="roadmap-footnote">{module.footnote}</p>}
+          {module.footnote && <p className="roadmap-footnote">{pick(module.footnote, locale)}</p>}
         </div>
       )}
     </div>
@@ -135,12 +149,14 @@ function ModuleAccordion({
 
 function TrackColumn({
   track,
+  locale,
   expandedIds,
   onToggleExpand,
   completed,
   onToggleItem,
 }: {
   track: RoadmapTrack;
+  locale: Locale;
   expandedIds: Set<string>;
   onToggleExpand: (id: string) => void;
   completed: Set<string>;
@@ -158,8 +174,8 @@ function TrackColumn({
         </div>
         <div className="roadmap-track-heading-row">
           <div>
-            <h2 id={`track-heading-${track.id}`}>{track.title}</h2>
-            <p className="roadmap-track-subtitle">{track.subtitle}</p>
+            <h2 id={`track-heading-${track.id}`}>{pick(track.title, locale)}</h2>
+            <p className="roadmap-track-subtitle">{pick(track.subtitle, locale)}</p>
           </div>
           <span className="roadmap-track-count">{doneCount} / {trackItems.length}</span>
         </div>
@@ -169,24 +185,24 @@ function TrackColumn({
             <div
               className="roadmap-bar"
               role="img"
-              aria-label="工作内学习时间：C# 45%，三维美术 45%，图形学 10%"
+              aria-label={track.allocationAria ? pick(track.allocationAria, locale) : undefined}
             >
               {track.allocation.map(segment => (
                 <span
-                  key={segment.label}
+                  key={segment.token}
                   style={{ flexBasis: `${segment.percent}%`, background: segment.token }}
                 />
               ))}
             </div>
             <div className="roadmap-legend">
               {track.allocation.map(segment => (
-                <span key={segment.label} className="roadmap-legend-item">
+                <span key={segment.token} className="roadmap-legend-item">
                   <span className="roadmap-swatch" style={{ background: segment.token }} aria-hidden="true"/>
-                  {segment.label}
+                  {pick(segment.label, locale)}
                 </span>
               ))}
             </div>
-            {track.allocationNote && <p className="roadmap-footnote">{track.allocationNote}</p>}
+            {track.allocationNote && <p className="roadmap-footnote">{pick(track.allocationNote, locale)}</p>}
           </div>
         )}
       </header>
@@ -196,6 +212,7 @@ function TrackColumn({
           <ModuleAccordion
             key={module.id}
             module={module}
+            locale={locale}
             expanded={expandedIds.has(module.id)}
             onToggleExpand={onToggleExpand}
             completed={completed}
@@ -204,16 +221,29 @@ function TrackColumn({
         ))}
       </div>
 
-      {track.footnote && <p className="roadmap-track-foot">{track.footnote}</p>}
+      {track.footnote && <p className="roadmap-track-foot">{pick(track.footnote, locale)}</p>}
     </section>
   );
 }
 
+function syncPhaseLabel(phase: SyncPhase, locale: Locale): string {
+  switch (phase) {
+    case 'loading': return pick(ROADMAP_UI.loadingStatus, locale);
+    case 'local': return pick(ROADMAP_UI.savedLocal, locale);
+    case 'saved': return pick(ROADMAP_UI.savedServer, locale);
+    case 'saving': return pick(ROADMAP_UI.savingServer, locale);
+    case 'unsynced': return pick(ROADMAP_UI.unsynced, locale);
+    case 'pending': return pick(ROADMAP_UI.pendingSync, locale);
+    case 'conflict': return pick(ROADMAP_UI.conflict, locale);
+  }
+}
+
 export function Roadmap({ remote = false }: { remote?: boolean }) {
+  const { locale } = usePreferences();
   const [completedIds, setCompletedIds] = useState<string[]>(() => (remote ? [] : readLocalCompleted()));
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const [loading, setLoading] = useState(remote);
-  const [syncStatus, setSyncStatus] = useState(remote ? '读取进度中' : '已保存在本机');
+  const [syncPhase, setSyncPhase] = useState<SyncPhase>(remote ? 'loading' : 'local');
   const [syncError, setSyncError] = useState('');
   const [conflict, setConflict] = useState(false);
 
@@ -221,13 +251,15 @@ export function Roadmap({ remote = false }: { remote?: boolean }) {
   const queuedRef = useRef<string[] | null>(null);
   const flushingRef = useRef(false);
   const mountedRef = useRef(true);
+  const localeRef = useRef<Locale>(locale);
+  localeRef.current = locale;
 
   const loadRemote = useCallback(async () => {
     if (!remote) return;
     setLoading(true);
     setSyncError('');
     setConflict(false);
-    setSyncStatus('读取进度中');
+    setSyncPhase('loading');
     try {
       const doc = await api<RoadmapDocument>('/roadmap');
       if (!mountedRef.current) return;
@@ -235,13 +267,13 @@ export function Roadmap({ remote = false }: { remote?: boolean }) {
       const ids = doc.state?.completedIds ?? [];
       setCompletedIds(ids);
       writeLocalCompleted(ids);
-      setSyncStatus('已同步服务器');
+      setSyncPhase('saved');
     } catch (error) {
       if (!mountedRef.current) return;
       const fallback = readLocalCompleted();
       setCompletedIds(fallback);
-      setSyncError(error instanceof Error ? error.message : '读取服务器进度失败，已显示本机缓存。');
-      setSyncStatus('暂未同步');
+      setSyncError(error instanceof Error ? error.message : pick(ROADMAP_UI.loadErrorFallback, localeRef.current));
+      setSyncPhase('unsynced');
     } finally {
       if (mountedRef.current) setLoading(false);
     }
@@ -255,7 +287,7 @@ export function Roadmap({ remote = false }: { remote?: boolean }) {
         const nextIds = queuedRef.current;
         queuedRef.current = null;
         if (mountedRef.current) {
-          setSyncStatus('正在保存');
+          setSyncPhase('saving');
           setSyncError('');
         }
         try {
@@ -277,9 +309,9 @@ export function Roadmap({ remote = false }: { remote?: boolean }) {
             setSyncError(
               isConflict
                 ? error.message
-                : '暂未同步到服务器，本机改动已保留。联网后会自动重试。',
+                : pick(ROADMAP_UI.offlineRetry, localeRef.current),
             );
-            setSyncStatus(isConflict ? '进度冲突' : '待同步');
+            setSyncPhase(isConflict ? 'conflict' : 'pending');
           }
           return;
         }
@@ -287,7 +319,7 @@ export function Roadmap({ remote = false }: { remote?: boolean }) {
       if (mountedRef.current) {
         setConflict(false);
         setSyncError('');
-        setSyncStatus('已同步服务器');
+        setSyncPhase('saved');
       }
     } finally {
       flushingRef.current = false;
@@ -315,7 +347,7 @@ export function Roadmap({ remote = false }: { remote?: boolean }) {
         queuedRef.current = next;
         if (!conflict) void flushRemote();
       } else {
-        setSyncStatus('已保存在本机');
+        setSyncPhase('local');
       }
       return next;
     });
@@ -352,11 +384,11 @@ export function Roadmap({ remote = false }: { remote?: boolean }) {
     <div className="roadmap-page">
       <header className="roadmap-toolbar">
         <div className="roadmap-toolbar-title">
-          <h1 tabIndex={-1}>{ROADMAP_PAGE_TITLE}</h1>
+          <h1 tabIndex={-1}>{pick(ROADMAP_PAGE_TITLE, locale)}</h1>
           <span className="roadmap-summary-count" role="status">
-            已完成 {totalDone} / {allItemIds.length}
+            {pick(ROADMAP_UI.completed(totalDone, allItemIds.length), locale)}
           </span>
-          <span className="roadmap-sync-text">{syncStatus}</span>
+          <span className="roadmap-sync-text">{syncPhaseLabel(syncPhase, locale)}</span>
         </div>
         <div className="roadmap-toolbar-actions">
           <button
@@ -364,7 +396,7 @@ export function Roadmap({ remote = false }: { remote?: boolean }) {
             className="roadmap-action-btn"
             onClick={toggleExpandAll}
           >
-            {allExpanded ? '全部收起' : '全部展开'}
+            {pick(allExpanded ? ROADMAP_UI.collapseAll : ROADMAP_UI.expandAll, locale)}
           </button>
           <button
             type="button"
@@ -372,7 +404,7 @@ export function Roadmap({ remote = false }: { remote?: boolean }) {
             onClick={() => window.print()}
           >
             <Printer size={15} aria-hidden="true"/>
-            打印
+            {pick(ROADMAP_UI.print, locale)}
           </button>
         </div>
       </header>
@@ -382,13 +414,13 @@ export function Roadmap({ remote = false }: { remote?: boolean }) {
           <span>{syncError}</span>
           <button type="button" className="roadmap-action-btn" onClick={() => void loadRemote()}>
             <RotateCcw size={15} aria-hidden="true"/>
-            刷新同步
+            {pick(ROADMAP_UI.refreshSync, locale)}
           </button>
         </div>
       )}
 
       {loading && (
-        <div className="roadmap-skeleton" role="status" aria-label="正在读取服务器上的路线进度">
+        <div className="roadmap-skeleton" role="status" aria-label={pick(ROADMAP_UI.loadingAria, locale)}>
           <div className="roadmap-skeleton-col"/>
           <div className="roadmap-skeleton-col"/>
         </div>
@@ -397,6 +429,7 @@ export function Roadmap({ remote = false }: { remote?: boolean }) {
       <div className="roadmap-columns">
         <TrackColumn
           track={WORK_TRACK}
+          locale={locale}
           expandedIds={expandedIds}
           onToggleExpand={toggleExpand}
           completed={completed}
@@ -404,6 +437,7 @@ export function Roadmap({ remote = false }: { remote?: boolean }) {
         />
         <TrackColumn
           track={OFF_WORK_TRACK}
+          locale={locale}
           expandedIds={expandedIds}
           onToggleExpand={toggleExpand}
           completed={completed}
@@ -413,7 +447,7 @@ export function Roadmap({ remote = false }: { remote?: boolean }) {
 
       <section className="roadmap-startup" aria-labelledby="roadmap-startup-heading">
         <div className="roadmap-startup-head">
-          <h2 id="roadmap-startup-heading">当前启动清单</h2>
+          <h2 id="roadmap-startup-heading">{pick(ROADMAP_UI.startupTitle, locale)}</h2>
           <span className="roadmap-track-count">{startupDone} / {STARTUP_CHECKLIST.length}</span>
         </div>
         <div className="roadmap-checks">
@@ -427,18 +461,18 @@ export function Roadmap({ remote = false }: { remote?: boolean }) {
                   onChange={() => toggleItem(item.id)}
                 />
                 <span>
-                  <strong>{item.prefix}</strong>
-                  {item.text}
+                  <strong>{pick(item.prefix, locale)}</strong>
+                  {pick(item.text, locale)}
                 </span>
               </label>
             );
           })}
         </div>
         <div className="roadmap-note">
-          <strong>{REVIEW_PRINCIPLE.title}</strong>
-          {REVIEW_PRINCIPLE.body}
+          <strong>{pick(REVIEW_PRINCIPLE.title, locale)}</strong>
+          {pick(REVIEW_PRINCIPLE.body, locale)}
         </div>
-        <p className="roadmap-footnote">{REVIEW_PRINCIPLE.sub}</p>
+        <p className="roadmap-footnote">{pick(REVIEW_PRINCIPLE.sub, locale)}</p>
       </section>
     </div>
   );

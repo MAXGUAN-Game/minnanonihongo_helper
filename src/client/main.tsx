@@ -73,7 +73,7 @@ function App() {
   const settings = bootstrap.settings;
   const current = lessons.find(lesson => lesson.id === (route.lessonId || settings.currentLessonId)) || lessons[0];
   const homeLesson = lessons.find(lesson => lesson.id === settings.currentLessonId) || lessons[0];
-  const navItems: { id: View; label: string; icon: typeof Home }[] = [{ id: 'lessons', label: t('50课地图', '50課マップ'), icon: Map }, { id: 'special', label: t('专项练习', '集中練習'), icon: Target }, { id: 'review', label: t('综合练习', '総合練習', 'Comprehensive practice'), icon: Lightbulb }, { id: 'schedule', label: t('日程表', 'スケジュール', 'Schedule'), icon: CalendarDays }, { id: 'roadmap', label: '渡过烈火的贤人', icon: Flame }, { id: 'settings', label: t('设置', '設定'), icon: SettingsIcon }];
+  const navItems: { id: View; label: string; icon: typeof Home }[] = [{ id: 'lessons', label: t('50课地图', '50課マップ'), icon: Map }, { id: 'special', label: t('专项练习', '集中練習'), icon: Target }, { id: 'review', label: t('综合练习', '総合練習', 'Comprehensive practice'), icon: Lightbulb }, { id: 'schedule', label: t('日程表', 'スケジュール', 'Schedule'), icon: CalendarDays }, { id: 'roadmap', label: t('渡过烈火的贤人', '烈火を渡る賢者', 'The Sage Through Fire'), icon: Flame }, { id: 'settings', label: t('设置', '設定'), icon: SettingsIcon }];
   return <div className={`app-layout ${preferences.collapsed ? 'sidebar-collapsed' : ''} ${preferences.immersive ? 'immersive' : ''}`}>
     <a className="skip-link" href="#main" onClick={event => { event.preventDefault(); document.getElementById('main')?.focus(); }}>{t('跳到内容', '本文へ')}</a>
     <aside className="sidebar"><button className="brand" onClick={() => navigate('lessons')} aria-label={t('回到课程地图', '課マップへ')}><span className="brand-mark"><Rocket/></span></button>
