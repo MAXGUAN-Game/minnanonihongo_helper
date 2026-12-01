@@ -228,18 +228,20 @@ export const WORK_TRACK: RoadmapTrack = {
           id: 'mod-art-1',
           title: L('1. 建模与雕刻', '1. モデリングとスカルプト', '1. Modeling & Sculpting'),
           resources: [
-            { label: L('Blender Fundamentals 4.5 LTS', 'Blender Fundamentals 4.5 LTS', 'Blender Fundamentals 4.5 LTS'), href: 'https://studio.blender.org/training/blender-fundamentals-45-lts/' },
+            { label: L('Autodesk Maya 官方文档', 'Autodesk Maya 公式ドキュメント', 'Autodesk Maya Documentation'), href: 'https://help.autodesk.com/view/MAYAUL/2025/ENU/' },
+            L('；', '；', '; '),
+            { label: L('Maya Learning Channel', 'Maya Learning Channel', 'Maya Learning Channel'), href: 'https://www.youtube.com/@Autodesk_Maya' },
           ],
           focus: L(
-            '制作简单角色或道具，理解高低模制作。',
-            'シンプルなキャラクターやプロップを制作し、ハイ/ローポリ工程を理解する。',
-            'Build simple characters or props and understand high/low-poly workflows.',
+            '基于 Maya 制作简单角色或道具，理解多边形建模与高低模制作。',
+            'Mayaでシンプルなキャラクターやプロップを制作し、ポリゴンモデリングとハイ/ローポリ工程を理解する。',
+            'Build simple characters or props in Maya and understand polygon modeling and high/low-poly workflows.',
           ),
         },
         {
           id: 'mod-art-2',
           title: L('2. 拓扑与 LOD', '2. トポロジと LOD', '2. Topology & LOD'),
-          resources: [L('Blender 基础课程 + 模型专项练习', 'Blender 基礎コース + モデル演習', 'Blender fundamentals + modeling drills')],
+          resources: [L('Maya Quad Draw / Modeling Toolkit 专项练习', 'Maya Quad Draw / Modeling Toolkit 演習', 'Maya Quad Draw & Modeling Toolkit drills')],
           focus: L(
             '理解布线、变形需求、面数与 LOD 规范。',
             'エッジフロー、変形要件、ポリゴン数とLOD基準を理解する。',
@@ -249,7 +251,10 @@ export const WORK_TRACK: RoadmapTrack = {
         {
           id: 'mod-art-3',
           title: L('3. UV 与烘焙', '3. UV展開とベイク', '3. UVs & Baking'),
-          resources: [L('Blender Fundamentals 相关章节', 'Blender Fundamentals 該当章', 'Blender Fundamentals UV/Bake chapters')],
+          resources: [
+            { label: L('Maya UV Editor 文档', 'Maya UV Editor ドキュメント', 'Maya UV Editor Docs'), href: 'https://help.autodesk.com/view/MAYAUL/2025/ENU/?guid=GUID-73BF7546-3BF2-44F3-9192-15A024CEC173' },
+            L('；Marmoset / Substance 烘焙流程', '；Marmoset / Substance ベイク工程', '; Marmoset / Substance baking'),
+          ],
           focus: L(
             'UV 展开、Texel Density、法线烘焙与常见错误。',
             'UV展開、テクセル密度、ノーマルベイクとよくある不具合。',
@@ -259,7 +264,7 @@ export const WORK_TRACK: RoadmapTrack = {
         {
           id: 'mod-art-4',
           title: L('4. 贴图与材质', '4. テクスチャとマテリアル', '4. Texturing & Materials'),
-          resources: [L('Blender Fundamentals 材质章节；PBR 实践', 'Blender Fundamentals マテリアル章；PBR 実践', 'Blender Fundamentals Materials; PBR practice')],
+          resources: [L('Maya Hypershade；Substance 3D Painter / PBR 实践', 'Maya Hypershade；Substance 3D Painter / PBR 実践', 'Maya Hypershade; Substance 3D Painter & PBR practice')],
           focus: L(
             '理解贴图通道、材质、压缩和 Unity 导入。',
             'テクスチャチャンネル、マテリアル、圧縮形式とUnityインポートの理解。',
@@ -270,24 +275,24 @@ export const WORK_TRACK: RoadmapTrack = {
           id: 'mod-art-5',
           title: L('5. 绑定与蒙皮', '5. リギングとスキニング', '5. Rigging & Skinning'),
           resources: [
-            { label: L('Blender Rigging Fundamentals', 'Blender Rigging Fundamentals', 'Blender Rigging Fundamentals'), href: 'https://studio.blender.org/training/rigging-fundamentals/' },
+            { label: L('Autodesk Maya Rigging 指南', 'Autodesk Maya リギングガイド', 'Autodesk Maya Rigging Guide'), href: 'https://help.autodesk.com/view/MAYAUL/2025/ENU/?guid=GUID-C5205937-C1F4-4821-8AC8-68B95271F8F5' },
           ],
           focus: L(
-            '骨骼、权重、IK/FK、修复简单变形问题。',
-            'ボーン、ウェイト、IK/FK、基本的な変形崩れの修正。',
-            'Skeletons, weights, IK/FK, and fixing basic deformation issues.',
+            'Maya Joints、Skin Weights、IK/FK 与修复简单变形问题。',
+            'Mayaのジョイント、スキンウェイト、IK/FK、基本的な変形崩れの修正。',
+            'Maya joints, skin weights, IK/FK, and fixing basic deformation issues.',
           ),
         },
         {
           id: 'mod-art-6',
           title: L('6. 动画', '6. アニメーション', '6. Animation'),
           resources: [
-            { label: L('Blender Animation Fundamentals', 'Blender Animation Fundamentals', 'Blender Animation Fundamentals'), href: 'https://studio.blender.org/training/animation-fundamentals/' },
+            { label: L('Autodesk Maya Animation 指南', 'Autodesk Maya アニメーションガイド', 'Autodesk Maya Animation Guide'), href: 'https://help.autodesk.com/view/MAYAUL/2025/ENU/?guid=GUID-34B80217-2F03-4850-B4E4-0E2538C3B9D1' },
           ],
           focus: L(
-            '关键帧、曲线、基础动作与 Unity 导入。',
-            'キーフレーム、カーブ、基本モーションとUnityインポート。',
-            'Keyframes, curves, basic motion, and Unity animation import.',
+            '关键帧、Graph Editor 曲线、基础动作与 FBX / Unity 导入。',
+            'キーフレーム、Graph Editorカーブ、基本モーションとFBX / Unityインポート。',
+            'Keyframes, Graph Editor curves, basic motion, and FBX / Unity animation import.',
           ),
         },
         {
@@ -314,9 +319,9 @@ export const WORK_TRACK: RoadmapTrack = {
         ),
       },
       footnote: L(
-        'Blender Studio 部分课程可能需要订阅；已掌握的内容直接跳过。',
-        'Blender Studio の一部コースはサブスクリプションが必要な場合があります。習得済みの内容はスキップします。',
-        'Some Blender Studio courses may require a subscription; skip topics already mastered.',
+        '结合项目实际 Maya 版本与外包规范学习；已掌握的内容直接跳过。',
+        'プロジェクト採用のMayaバージョンと外注仕様に合わせて学習します。習得済みの内容はスキップします。',
+        'Align with the project Maya version and outsourcing specs; skip topics already mastered.',
       ),
     },
     {
@@ -422,7 +427,7 @@ export const WORK_TRACK: RoadmapTrack = {
         {
           id: 'mod-deep-5',
           title: L('AI 工程化与管线自动化', 'AI活用とパイプライン自動化', 'AI Workflows & Pipeline Automation'),
-          resources: [L('Codex 官方文档、Unity Test Framework、Blender API', 'Codex 公式ドキュメント、Unity Test Framework、Blender API', 'Codex Docs, Unity Test Framework, Blender API')],
+          resources: [L('Codex 官方文档、Unity Test Framework、Maya Python API', 'Codex 公式ドキュメント、Unity Test Framework、Maya Python API', 'Codex Docs, Unity Test Framework, Maya Python API')],
           focus: L(
             '上下文组织、Agent、自动化测试、资源审核、管线自动化。',
             'コンテキスト設計、エージェント、自動テスト、アセット検証、パイプライン自動化。',
@@ -612,9 +617,9 @@ export const STARTUP_CHECKLIST: ChecklistItem[] = [
     id: 'start-p0-blender',
     prefix: L('工作内 P0：', '業務内 P0：', 'Work P0: '),
     text: L(
-      '启动 Blender Fundamentals，先学习建模，再依序完成三维流程。',
-      'Blender Fundamentals を開始し、モデリングから順に3D工程を進める。',
-      'Start Blender Fundamentals with modeling first, then progress through the 3D pipeline.',
+      '启动 Maya 核心三维流程，先学习建模，再依序完成拓扑、UV、绑定与动画。',
+      'Mayaによる3D制作フローを開始し、モデリングからトポロジ・UV・リギング・アニメーションへ順に進める。',
+      'Start the Maya 3D pipeline with modeling first, then progress through topology, UVs, rigging, and animation.',
     ),
   },
   {
