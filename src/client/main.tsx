@@ -1,4 +1,5 @@
 import { Schedule } from './Schedule';
+import { Roadmap } from './Roadmap';
 import { ReviewNav } from './ReviewNav';
 import { ReviewPractice } from './ReviewPractice';
 import { SpecialNav } from './SpecialNav';
@@ -21,16 +22,17 @@ import { Katakana } from './Katakana';
 import { SpecialPractice } from './SpecialPractice';
 import { specialTopicSchema, specialTopics, type SpecialTopic } from '../shared/special-practice';
 import { usePreferences, setPreferences, useTranslation } from './preferences';
-import { CalendarDays, Rocket, PanelLeftClose, PanelLeftOpen, Minimize2, Maximize2, Target, ChevronDown } from 'lucide-react';
+import { CalendarDays, Flame, Rocket, PanelLeftClose, PanelLeftOpen, Minimize2, Maximize2, Target, ChevronDown } from 'lucide-react';
 import './style.css';
 import './schedule.css';
+import './roadmap.css';
 
-type View = 'home' | 'lessons' | 'study' | 'review' | 'settings' | 'katakana' | 'special' | 'schedule';
+type View = 'home' | 'lessons' | 'study' | 'review' | 'settings' | 'katakana' | 'special' | 'schedule' | 'roadmap';
 function readView(): { view: View; lessonId: number | null; topic?: SpecialTopic } {
   const [name, number] = location.hash.replace('#', '').split('/');
   if (name === 'special' && number === 'katakana') return { view: 'katakana', lessonId: null };
   if (name === 'special') return { view: 'special', lessonId: null, topic: specialTopicSchema.safeParse(number).data ?? 'time' };
-  return { view: ['lessons', 'study', 'review', 'settings', 'katakana', 'schedule'].includes(name) ? name as View : 'lessons', lessonId: number && Number(number) >= 1 && Number(number) <= 50 ? Number(number) : null };
+  return { view: ['lessons', 'study', 'review', 'settings', 'katakana', 'schedule', 'roadmap'].includes(name) ? name as View : 'lessons', lessonId: number && Number(number) >= 1 && Number(number) <= 50 ? Number(number) : null };
 }
 function App() {
   useLocalizationRevision();
@@ -71,7 +73,7 @@ function App() {
   const settings = bootstrap.settings;
   const current = lessons.find(lesson => lesson.id === (route.lessonId || settings.currentLessonId)) || lessons[0];
   const homeLesson = lessons.find(lesson => lesson.id === settings.currentLessonId) || lessons[0];
-  const navItems: { id: View; label: string; icon: typeof Home }[] = [{ id: 'lessons', label: t('50课地图', '50課マップ'), icon: Map }, { id: 'special', label: t('专项练习', '集中練習'), icon: Target }, { id: 'review', label: t('综合练习', '総合練習', 'Comprehensive practice'), icon: Lightbulb }, { id: 'schedule', label: t('日程表', 'スケジュール', 'Schedule'), icon: CalendarDays }, { id: 'settings', label: t('设置', '設定'), icon: SettingsIcon }];
+  const navItems: { id: View; label: string; icon: typeof Home }[] = [{ id: 'lessons', label: t('50课地图', '50課マップ'), icon: Map }, { id: 'special', label: t('专项练习', '集中練習'), icon: Target }, { id: 'review', label: t('综合练习', '総合練習', 'Comprehensive practice'), icon: Lightbulb }, { id: 'schedule', label: t('日程表', 'スケジュール', 'Schedule'), icon: CalendarDays }, { id: 'roadmap', label: '渡过烈火的贤人', icon: Flame }, { id: 'settings', label: t('设置', '設定'), icon: SettingsIcon }];
   return <div className={`app-layout ${preferences.collapsed ? 'sidebar-collapsed' : ''} ${preferences.immersive ? 'immersive' : ''}`}>
     <a className="skip-link" href="#main" onClick={event => { event.preventDefault(); document.getElementById('main')?.focus(); }}>{t('跳到内容', '本文へ')}</a>
     <aside className="sidebar"><button className="brand" onClick={() => navigate('lessons')} aria-label={t('回到课程地图', '課マップへ')}><span className="brand-mark"><Rocket/></span></button>
@@ -91,7 +93,7 @@ function App() {
       <button className="tool-button large-text-toggle" aria-pressed={settings.largeText} onClick={() => void updateSettings({ largeText: !settings.largeText }).catch(error => notice(error.message))}>{t('大字', '文字サイズ')}</button>
       <button className="tool-button" aria-pressed={preferences.immersive} title={t(preferences.immersive ? '退出沉浸模式' : '沉浸模式', preferences.immersive ? '集中モードを終了' : '集中モード')} aria-label={t(preferences.immersive ? '退出沉浸模式' : '沉浸模式', preferences.immersive ? '集中モードを終了' : '集中モード')} onClick={() => setPreferences({ immersive: !preferences.immersive })}>{preferences.immersive ? <Maximize2 size={18}/> : <><Minimize2 size={18}/>{t('沉浸模式', '集中モード')}</>}</button>
     </div></header>
-      <main id="main" className={`page-content${route.view === 'schedule' ? ' schedule-content' : ''}`} tabIndex={-1}>
+      <main id="main" className={`page-content${route.view === 'schedule' ? ' schedule-content' : route.view === 'roadmap' ? ' roadmap-content' : ''}`} tabIndex={-1}>
         {preferences.locale !== 'zh-CN' && translationFailed() && <div role="status" className="message-banner">{localize(preferences.locale === 'en-US' ? 'Some translations could not be loaded.' : '一部の翻訳を取得できませんでした。')}<button onClick={retryTranslations}>{localize(preferences.locale === 'en-US' ? 'Retry translation' : '翻訳を再試行')}</button></div>}
         {message && <div className="message-banner" role="status"><span>{localize(message)}</span><button aria-label={translate("关闭提示")} onClick={() => setMessage('')}><X size={20}/></button></div>}
         {route.view === 'katakana' && <Katakana/>}
@@ -100,8 +102,9 @@ function App() {
         {route.view === 'lessons' && <CourseMap lessons={lessons} bootstrap={bootstrap} choose={selectLesson}/>}
         {route.view === 'study' && <><button className="text-button back-link" onClick={() => navigate('lessons')}><ChevronLeft size={17}/>{translate("回到课程地图")}</button><Heading eyebrow={`初级 ${current.volume === 1 ? 'Ⅰ' : 'Ⅱ'} · 第 ${String(current.id).padStart(2, '0')} 课`} title={current.title} description={current.canDo}/><Study key={current.id} lesson={current} bootstrap={bootstrap} speech={speech} notice={notice} refresh={refresh}/></>}
         {route.view === 'schedule' && <Schedule largeText={settings.largeText} remote={bootstrap.deployment === 'web'}/>}
+        {route.view === 'roadmap' && <Roadmap remote={bootstrap.deployment === 'web'}/>}
         {route.view === 'settings' && <SettingsPage bootstrap={bootstrap} lessons={lessons} update={updateSettings} refresh={refresh} speech={speech} notice={notice}/>}
-      </main><footer className="app-footer" hidden={route.view === 'schedule'}><span>{translate("一次一句，慢慢来。")}</span><span>{translate("原创练习 · 配合《大家的日语》第二版使用")}</span>{bootstrap.deployment === 'web' && bootstrap.publicSite?.icpNumber && <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">{localize(bootstrap.publicSite.icpNumber)}</a>}</footer>
+      </main><footer className="app-footer" hidden={route.view === 'schedule' || route.view === 'roadmap'}><span>{translate("一次一句，慢慢来。")}</span><span>{translate("原创练习 · 配合《大家的日语》第二版使用")}</span>{bootstrap.deployment === 'web' && bootstrap.publicSite?.icpNumber && <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">{localize(bootstrap.publicSite.icpNumber)}</a>}</footer>
     </div>
     {welcome && <Onboarding deployment={bootstrap.deployment} current={settings.currentLessonId} lessons={lessons} close={() => setWelcome(false)} complete={async (lessonId, key) => { await updateSettings({ currentLessonId: lessonId, setupComplete: true, ...(key ? { apiKey: key } : {}) }); setWelcome(false); await selectLesson(lessonId); }} notice={notice}/>}
   </div>;

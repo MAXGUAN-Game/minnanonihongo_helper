@@ -1,4 +1,5 @@
 import { registerSchedule } from './schedule';
+import { registerRoadmap } from './roadmap';
 import { registerLocalization } from './localization';
 import { registerAuth } from './auth';
 import { registerVocabularyDetails } from './vocabulary-details';
@@ -168,6 +169,7 @@ export function buildApp(options: AppOptions = {}) {
   });
   registerAuth(app, store.db, deployment, options.authVersion);
   registerSchedule(app, dataDir);
+  registerRoadmap(app, dataDir);
   app.addHook('onRequest', async request => {
     if (/^\/api\/recordings(?:[/?]|$)/.test(request.url) || /^\/api\/speaking\/assess(?:-audio)?(?:[/?]|$)/.test(request.url)) throw new ApiError(410, 'RECORDINGS_RETIRED', '录音存档已停用，请刷新页面使用当前题录音评分。');
   });
