@@ -1,20 +1,16 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ExternalLink, Printer, RotateCcw } from 'lucide-react';
+import { Briefcase, ChevronDown, Palette, Printer, RotateCcw } from 'lucide-react';
 import { api, ClientApiError } from './api';
 import type { RoadmapDocument, RoadmapState } from '../shared/roadmap';
 import {
-  ART_PIPELINE_SECTION,
-  CSHARP_SECTION,
-  DEEPENING_SECTION,
-  OFF_WORK_SECTION,
-  PRIORITY_ROWS,
-  ROADMAP_HEADER,
+  ALL_TRACKS,
+  OFF_WORK_TRACK,
+  REVIEW_PRINCIPLE,
+  ROADMAP_PAGE_TITLE,
   STARTUP_CHECKLIST,
-  STARTUP_FOOTER,
-  STRATEGY_SECTION,
-  TIME_ALLOCATION,
-  TIME_ALLOCATION_SUB,
-  type RoadmapModuleRow,
+  WORK_TRACK,
+  type RoadmapModule,
+  type RoadmapTrack,
   type TextPart,
 } from './roadmap-data';
 
@@ -49,67 +45,175 @@ function renderParts(parts: TextPart[]) {
         className="roadmap-link"
       >
         {part.label}
-        <ExternalLink size={12} aria-hidden="true"/>
       </a>
     );
   });
 }
 
-function ModuleTable({
-  rows,
+function ModuleAccordion({
+  module,
+  expanded,
+  onToggleExpand,
   completed,
-  onToggle,
-  col1Label,
-  col2Label,
-  col3Label,
+  onToggleItem,
 }: {
-  rows: RoadmapModuleRow[];
+  module: RoadmapModule;
+  expanded: boolean;
+  onToggleExpand: (id: string) => void;
   completed: Set<string>;
-  onToggle: (id: string) => void;
-  col1Label: string;
-  col2Label: string;
-  col3Label: string;
+  onToggleItem: (id: string) => void;
 }) {
+  const doneCount = module.items.filter(item => completed.has(item.id)).length;
+  const totalCount = module.items.length;
+  const allDone = totalCount > 0 && doneCount === totalCount;
+  const panelId = `roadmap-panel-${module.id}`;
+
   return (
-    <div className="roadmap-tablewrap">
-      <table>
-        <thead>
-          <tr>
-            <th className="roadmap-check-col" aria-label="完成状态">进度</th>
-            <th>{col1Label}</th>
-            <th>{col2Label}</th>
-            <th>{col3Label}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(row => {
-            const done = completed.has(row.id);
-            return (
-              <tr key={row.id} className={done ? 'is-done' : ''}>
-                <td className="roadmap-check-col">
-                  <input
-                    type="checkbox"
-                    checked={done}
-                    onChange={() => onToggle(row.id)}
-                    aria-label={`标记「${row.title}」为已完成`}
-                  />
-                </td>
-                <td className="roadmap-col-title">{row.title}</td>
-                <td>{renderParts(row.resources)}</td>
-                <td>{row.focus}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+    <div className={`roadmap-module${expanded ? ' is-open' : ''}${allDone ? ' is-complete' : ''}`}>
+      <button
+        type="button"
+        className="roadmap-module-trigger"
+        aria-expanded={expanded}
+        aria-controls={panelId}
+        onClick={() => onToggleExpand(module.id)}
+      >
+        <span className="roadmap-module-main">
+          <span className="roadmap-module-title">{module.title}</span>
+          <span className={`roadmap-tag tone-${module.tone}`}>{module.tag}</span>
+          {module.allocation && <span className="roadmap-alloc-chip">{module.allocation}</span>}
+        </span>
+        <span className="roadmap-module-meta">
+          <span className="roadmap-ratio">{doneCount} / {totalCount}</span>
+          <ChevronDown size={17} className="roadmap-chevron" aria-hidden="true"/>
+        </span>
+      </button>
+
+      {expanded && (
+        <div id={panelId} className="roadmap-module-body">
+          <p className="roadmap-module-goal">{module.goal}</p>
+          <ul className="roadmap-item-list">
+            {module.items.map(item => {
+              const done = completed.has(item.id);
+              return (
+                <li key={item.id} className={`roadmap-item${done ? ' is-done' : ''}`}>
+                  <label className="roadmap-item-label">
+                    <input
+                      type="checkbox"
+                      checked={done}
+                      onChange={() => onToggleItem(item.id)}
+                    />
+                    <span className="roadmap-item-content">
+                      <span className="roadmap-item-title">{item.title}</span>
+                      {item.resources && item.resources.length > 0 && (
+                        <span className="roadmap-item-resources">{renderParts(item.resources)}</span>
+                      )}
+                      <span className="roadmap-item-focus">{item.focus}</span>
+                    </span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+          {module.practice && (
+            <div className="roadmap-detail-block">
+              <h4>{module.practice.title}</h4>
+              <p>{module.practice.body}</p>
+            </div>
+          )}
+          {module.acceptance && (
+            <div className="roadmap-note">
+              <strong>{module.acceptance.title}：</strong>
+              {module.acceptance.body}
+            </div>
+          )}
+          {module.footnote && <p className="roadmap-footnote">{module.footnote}</p>}
+        </div>
+      )}
     </div>
+  );
+}
+
+function TrackColumn({
+  track,
+  expandedIds,
+  onToggleExpand,
+  completed,
+  onToggleItem,
+}: {
+  track: RoadmapTrack;
+  expandedIds: Set<string>;
+  onToggleExpand: (id: string) => void;
+  completed: Set<string>;
+  onToggleItem: (id: string) => void;
+}) {
+  const trackItems = track.modules.flatMap(module => module.items);
+  const doneCount = trackItems.filter(item => completed.has(item.id)).length;
+  const Icon = track.id === 'work' ? Briefcase : Palette;
+
+  return (
+    <section className="roadmap-track" aria-labelledby={`track-heading-${track.id}`}>
+      <header className="roadmap-track-head">
+        <div className="roadmap-track-icon" aria-hidden="true">
+          <Icon size={20} strokeWidth={1.8}/>
+        </div>
+        <div className="roadmap-track-heading-row">
+          <div>
+            <h2 id={`track-heading-${track.id}`}>{track.title}</h2>
+            <p className="roadmap-track-subtitle">{track.subtitle}</p>
+          </div>
+          <span className="roadmap-track-count">{doneCount} / {trackItems.length}</span>
+        </div>
+
+        {track.allocation && (
+          <div className="roadmap-allocation">
+            <div
+              className="roadmap-bar"
+              role="img"
+              aria-label="工作内学习时间：C# 45%，三维美术 45%，图形学 10%"
+            >
+              {track.allocation.map(segment => (
+                <span
+                  key={segment.label}
+                  style={{ flexBasis: `${segment.percent}%`, background: segment.token }}
+                />
+              ))}
+            </div>
+            <div className="roadmap-legend">
+              {track.allocation.map(segment => (
+                <span key={segment.label} className="roadmap-legend-item">
+                  <span className="roadmap-swatch" style={{ background: segment.token }} aria-hidden="true"/>
+                  {segment.label}
+                </span>
+              ))}
+            </div>
+            {track.allocationNote && <p className="roadmap-footnote">{track.allocationNote}</p>}
+          </div>
+        )}
+      </header>
+
+      <div className="roadmap-module-list">
+        {track.modules.map(module => (
+          <ModuleAccordion
+            key={module.id}
+            module={module}
+            expanded={expandedIds.has(module.id)}
+            onToggleExpand={onToggleExpand}
+            completed={completed}
+            onToggleItem={onToggleItem}
+          />
+        ))}
+      </div>
+
+      {track.footnote && <p className="roadmap-track-foot">{track.footnote}</p>}
+    </section>
   );
 }
 
 export function Roadmap({ remote = false }: { remote?: boolean }) {
   const [completedIds, setCompletedIds] = useState<string[]>(() => (remote ? [] : readLocalCompleted()));
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const [loading, setLoading] = useState(remote);
-  const [syncStatus, setSyncStatus] = useState(remote ? '正在读取进度…' : '已保存在本机');
+  const [syncStatus, setSyncStatus] = useState(remote ? '读取进度中' : '已保存在本机');
   const [syncError, setSyncError] = useState('');
   const [conflict, setConflict] = useState(false);
 
@@ -123,7 +227,7 @@ export function Roadmap({ remote = false }: { remote?: boolean }) {
     setLoading(true);
     setSyncError('');
     setConflict(false);
-    setSyncStatus('正在读取进度…');
+    setSyncStatus('读取进度中');
     try {
       const doc = await api<RoadmapDocument>('/roadmap');
       if (!mountedRef.current) return;
@@ -131,13 +235,13 @@ export function Roadmap({ remote = false }: { remote?: boolean }) {
       const ids = doc.state?.completedIds ?? [];
       setCompletedIds(ids);
       writeLocalCompleted(ids);
-      setSyncStatus('已保存到服务器');
+      setSyncStatus('已同步服务器');
     } catch (error) {
       if (!mountedRef.current) return;
       const fallback = readLocalCompleted();
       setCompletedIds(fallback);
       setSyncError(error instanceof Error ? error.message : '读取服务器进度失败，已显示本机缓存。');
-      setSyncStatus('暂未同步到服务器');
+      setSyncStatus('暂未同步');
     } finally {
       if (mountedRef.current) setLoading(false);
     }
@@ -151,7 +255,7 @@ export function Roadmap({ remote = false }: { remote?: boolean }) {
         const nextIds = queuedRef.current;
         queuedRef.current = null;
         if (mountedRef.current) {
-          setSyncStatus('正在保存到服务器…');
+          setSyncStatus('正在保存');
           setSyncError('');
         }
         try {
@@ -175,7 +279,7 @@ export function Roadmap({ remote = false }: { remote?: boolean }) {
                 ? error.message
                 : '暂未同步到服务器，本机改动已保留。联网后会自动重试。',
             );
-            setSyncStatus(isConflict ? '检测到进度冲突' : '待同步');
+            setSyncStatus(isConflict ? '进度冲突' : '待同步');
           }
           return;
         }
@@ -183,7 +287,7 @@ export function Roadmap({ remote = false }: { remote?: boolean }) {
       if (mountedRef.current) {
         setConflict(false);
         setSyncError('');
-        setSyncStatus('已保存到服务器');
+        setSyncStatus('已同步服务器');
       }
     } finally {
       flushingRef.current = false;
@@ -217,46 +321,66 @@ export function Roadmap({ remote = false }: { remote?: boolean }) {
     });
   }, [remote, conflict, flushRemote]);
 
+  const allModuleIds = ALL_TRACKS.flatMap(track => track.modules.map(module => module.id));
+  const allExpanded = allModuleIds.every(id => expandedIds.has(id));
+
+  const toggleExpand = useCallback((id: string) => {
+    setExpandedIds(previous => {
+      const next = new Set(previous);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+
+  const toggleExpandAll = useCallback(() => {
+    setExpandedIds(previous =>
+      allModuleIds.every(id => previous.has(id)) ? new Set() : new Set(allModuleIds),
+    );
+  }, [allModuleIds]);
+
   const completed = new Set(completedIds);
-  const csharpDone = CSHARP_SECTION.rows.filter(row => completed.has(row.id)).length;
-  const artDone = ART_PIPELINE_SECTION.rows.filter(row => completed.has(row.id)).length;
-  const deepDone = DEEPENING_SECTION.rows.filter(row => completed.has(row.id)).length;
+  const allItemIds = [
+    ...WORK_TRACK.modules.flatMap(module => module.items.map(item => item.id)),
+    ...OFF_WORK_TRACK.modules.flatMap(module => module.items.map(item => item.id)),
+    ...STARTUP_CHECKLIST.map(item => item.id),
+  ];
+  const totalDone = allItemIds.filter(id => completed.has(id)).length;
   const startupDone = STARTUP_CHECKLIST.filter(item => completed.has(item.id)).length;
-  const totalCheckable =
-    CSHARP_SECTION.rows.length +
-    ART_PIPELINE_SECTION.rows.length +
-    DEEPENING_SECTION.rows.length +
-    STARTUP_CHECKLIST.length;
-  const totalDone = csharpDone + artDone + deepDone + startupDone;
 
   return (
     <div className="roadmap-page">
-      <header className="roadmap-hero">
-        <div className="roadmap-hero-top">
-          <div className="roadmap-eyebrow">{ROADMAP_HEADER.eyebrow}</div>
-          <div className="roadmap-hero-actions">
-            <span className="roadmap-sync-badge" role="status">
-              已完成 {totalDone} / {totalCheckable} · {syncStatus}
-            </span>
-            <button
-              type="button"
-              className="roadmap-print-btn"
-              onClick={() => window.print()}
-            >
-              <Printer size={15} aria-hidden="true"/>
-              打印 / 保存 PDF
-            </button>
-          </div>
+      <header className="roadmap-toolbar">
+        <div className="roadmap-toolbar-title">
+          <h1 tabIndex={-1}>{ROADMAP_PAGE_TITLE}</h1>
+          <span className="roadmap-summary-count" role="status">
+            已完成 {totalDone} / {allItemIds.length}
+          </span>
+          <span className="roadmap-sync-text">{syncStatus}</span>
         </div>
-        <h1 tabIndex={-1}>{ROADMAP_HEADER.title}</h1>
-        <p className="roadmap-subtitle">{ROADMAP_HEADER.subtitle} · {ROADMAP_HEADER.tagline}</p>
-        <p className="roadmap-goal">{ROADMAP_HEADER.goal}</p>
+        <div className="roadmap-toolbar-actions">
+          <button
+            type="button"
+            className="roadmap-action-btn"
+            onClick={toggleExpandAll}
+          >
+            {allExpanded ? '全部收起' : '全部展开'}
+          </button>
+          <button
+            type="button"
+            className="roadmap-action-btn is-ghost"
+            onClick={() => window.print()}
+          >
+            <Printer size={15} aria-hidden="true"/>
+            打印
+          </button>
+        </div>
       </header>
 
       {syncError && (
         <div role="alert" className="roadmap-alert">
           <span>{syncError}</span>
-          <button type="button" className="tool-button" onClick={() => void loadRemote()}>
+          <button type="button" className="roadmap-action-btn" onClick={() => void loadRemote()}>
             <RotateCcw size={15} aria-hidden="true"/>
             刷新同步
           </button>
@@ -264,157 +388,33 @@ export function Roadmap({ remote = false }: { remote?: boolean }) {
       )}
 
       {loading && (
-        <p role="status" className="roadmap-sub">正在读取服务器上的路线进度…</p>
+        <div className="roadmap-skeleton" role="status" aria-label="正在读取服务器上的路线进度">
+          <div className="roadmap-skeleton-col"/>
+          <div className="roadmap-skeleton-col"/>
+        </div>
       )}
 
-      <section className="roadmap-section">
-        <h2>01 / 核心策略</h2>
-        <p>{STRATEGY_SECTION.lead}</p>
-        <div className="roadmap-cols">
-          {STRATEGY_SECTION.panels.map(panel => (
-            <div className="roadmap-panel" key={panel.title}>
-              <h3>{panel.title}</h3>
-              <p>{panel.body}</p>
-              <p className="roadmap-sub">{panel.sub}</p>
-            </div>
-          ))}
-        </div>
-        <div className="roadmap-note">
-          <strong>{STRATEGY_SECTION.noteTitle}</strong>
-          {STRATEGY_SECTION.noteBody}
-        </div>
-      </section>
-
-      <section className="roadmap-section">
-        <h2>02 / 工作内学习优先级</h2>
-        <div className="roadmap-tablewrap">
-          <table>
-            <thead>
-              <tr>
-                <th>优先级</th>
-                <th>方向</th>
-                <th>核心目标</th>
-              </tr>
-            </thead>
-            <tbody>
-              {PRIORITY_ROWS.map(row => (
-                <tr key={row.area}>
-                  <td><span className={`roadmap-tag tone-${row.tone}`}>{row.tag}</span></td>
-                  <td className="roadmap-col-title">{row.area}</td>
-                  <td>{row.goal}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <div
-          className="roadmap-bar"
-          role="img"
-          aria-label="工作内学习时间：C# 45%，三维美术45%，图形学10%"
-        >
-          {TIME_ALLOCATION.map(item => (
-            <span
-              key={item.label}
-              style={{ width: `${item.percent}%`, background: item.color }}
-            />
-          ))}
-        </div>
-        <div className="roadmap-legend">
-          {TIME_ALLOCATION.map(item => (
-            <span key={item.label}>
-              <i className="roadmap-dot" style={{ background: item.color }}/>
-              {item.label}
-            </span>
-          ))}
-        </div>
-        <p className="roadmap-sub">{TIME_ALLOCATION_SUB}</p>
-      </section>
-
-      <section className="roadmap-section">
-        <div className="roadmap-section-head">
-          <h2>03 / P0 · C# 与软件工程</h2>
-          <span className="roadmap-progress-pill">{csharpDone} / {CSHARP_SECTION.rows.length}</span>
-        </div>
-        <p>{CSHARP_SECTION.goal}</p>
-        <ModuleTable
-          rows={CSHARP_SECTION.rows}
+      <div className="roadmap-columns">
+        <TrackColumn
+          track={WORK_TRACK}
+          expandedIds={expandedIds}
+          onToggleExpand={toggleExpand}
           completed={completed}
-          onToggle={toggleItem}
-          col1Label="顺序 / 模块"
-          col2Label="课程与资料"
-          col3Label="掌握重点"
+          onToggleItem={toggleItem}
         />
-        <h3 className="roadmap-subhead">{CSHARP_SECTION.practiceTitle}</h3>
-        <p>{CSHARP_SECTION.practiceBody}</p>
-        <div className="roadmap-note">
-          <strong>{CSHARP_SECTION.noteTitle}</strong>
-          {CSHARP_SECTION.noteBody}
-        </div>
-      </section>
-
-      <section className="roadmap-section">
-        <div className="roadmap-section-head">
-          <h2>04 / P0 · 三维美术全流程</h2>
-          <span className="roadmap-progress-pill">{artDone} / {ART_PIPELINE_SECTION.rows.length}</span>
-        </div>
-        <p>{ART_PIPELINE_SECTION.goal}</p>
-        <ModuleTable
-          rows={ART_PIPELINE_SECTION.rows}
+        <TrackColumn
+          track={OFF_WORK_TRACK}
+          expandedIds={expandedIds}
+          onToggleExpand={toggleExpand}
           completed={completed}
-          onToggle={toggleItem}
-          col1Label="顺序 / 模块"
-          col2Label="课程与资料"
-          col3Label="学习成果"
+          onToggleItem={toggleItem}
         />
-        <div className="roadmap-note">
-          <strong>{ART_PIPELINE_SECTION.noteTitle}</strong>
-          {ART_PIPELINE_SECTION.noteBody}
-        </div>
-        <p className="roadmap-sub">{ART_PIPELINE_SECTION.sub}</p>
-      </section>
+      </div>
 
-      <section className="roadmap-section">
-        <div className="roadmap-section-head">
-          <h2>05 / P1–P2 · 后续技术深化</h2>
-          <span className="roadmap-progress-pill">{deepDone} / {DEEPENING_SECTION.rows.length}</span>
-        </div>
-        <ModuleTable
-          rows={DEEPENING_SECTION.rows}
-          completed={completed}
-          onToggle={toggleItem}
-          col1Label="模块"
-          col2Label="学习资料"
-          col3Label="内容"
-        />
-      </section>
-
-      <section className="roadmap-section">
-        <h2>06 / 工作外 · 创作与语言</h2>
-        <div className="roadmap-tablewrap">
-          <table>
-            <thead>
-              <tr>
-                <th>方向</th>
-                <th>现阶段安排</th>
-              </tr>
-            </thead>
-            <tbody>
-              {OFF_WORK_SECTION.rows.map(row => (
-                <tr key={row.area}>
-                  <td className="roadmap-col-title">{row.area}</td>
-                  <td>{row.plan}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="roadmap-sub">{OFF_WORK_SECTION.sub}</p>
-      </section>
-
-      <section className="roadmap-section">
-        <div className="roadmap-section-head">
-          <h2>07 / 当前启动清单</h2>
-          <span className="roadmap-progress-pill">{startupDone} / {STARTUP_CHECKLIST.length}</span>
+      <section className="roadmap-startup" aria-labelledby="roadmap-startup-heading">
+        <div className="roadmap-startup-head">
+          <h2 id="roadmap-startup-heading">当前启动清单</h2>
+          <span className="roadmap-track-count">{startupDone} / {STARTUP_CHECKLIST.length}</span>
         </div>
         <div className="roadmap-checks">
           {STARTUP_CHECKLIST.map(item => {
@@ -435,13 +435,11 @@ export function Roadmap({ remote = false }: { remote?: boolean }) {
           })}
         </div>
         <div className="roadmap-note">
-          <strong>{STARTUP_FOOTER.noteTitle}</strong>
-          {STARTUP_FOOTER.noteBody}
+          <strong>{REVIEW_PRINCIPLE.title}</strong>
+          {REVIEW_PRINCIPLE.body}
         </div>
-        <p className="roadmap-sub">{STARTUP_FOOTER.sub}</p>
+        <p className="roadmap-footnote">{REVIEW_PRINCIPLE.sub}</p>
       </section>
-
-      <footer className="roadmap-footer">{ROADMAP_HEADER.footer}</footer>
     </div>
   );
 }

@@ -6,14 +6,11 @@ import { buildApp } from '../src/server/app';
 import { deploymentConfig } from '../src/server/deployment';
 import { authEnvironment } from './auth-fixture';
 import {
-  ART_PIPELINE_SECTION,
-  CSHARP_SECTION,
-  DEEPENING_SECTION,
-  OFF_WORK_SECTION,
-  PRIORITY_ROWS,
-  ROADMAP_HEADER,
+  ALL_TRACKS,
+  OFF_WORK_TRACK,
+  ROADMAP_PAGE_TITLE,
   STARTUP_CHECKLIST,
-  TIME_ALLOCATION,
+  WORK_TRACK,
 } from '../src/client/roadmap-data';
 
 const state = {
@@ -140,22 +137,22 @@ describe('server roadmap storage', () => {
 });
 
 describe('TA learning roadmap content', () => {
-  it('uses the requested title and keeps unique stable IDs across all sections', () => {
-    expect(ROADMAP_HEADER.title).toBe('渡过烈火的贤人');
-    expect(PRIORITY_ROWS).toHaveLength(6);
-    expect(TIME_ALLOCATION.reduce((sum, item) => sum + item.percent, 0)).toBe(100);
-    expect(CSHARP_SECTION.rows).toHaveLength(6);
-    expect(ART_PIPELINE_SECTION.rows).toHaveLength(7);
-    expect(DEEPENING_SECTION.rows).toHaveLength(5);
-    expect(OFF_WORK_SECTION.rows).toHaveLength(5);
+  it('organizes work and off-work tracks with unique stable IDs', () => {
+    expect(ROADMAP_PAGE_TITLE).toBe('渡过烈火的贤人');
+    expect(ALL_TRACKS.map(track => track.title)).toEqual(['工作内', '工作外']);
+    expect(WORK_TRACK.allocation?.reduce((sum, item) => sum + item.percent, 0)).toBe(100);
+    expect(WORK_TRACK.modules).toHaveLength(6);
+    expect(OFF_WORK_TRACK.modules).toHaveLength(5);
     expect(STARTUP_CHECKLIST).toHaveLength(4);
 
     const allIds = [
-      ...CSHARP_SECTION.rows.map(row => row.id),
-      ...ART_PIPELINE_SECTION.rows.map(row => row.id),
-      ...DEEPENING_SECTION.rows.map(row => row.id),
+      ...WORK_TRACK.modules.flatMap(module => module.items.map(item => item.id)),
+      ...OFF_WORK_TRACK.modules.flatMap(module => module.items.map(item => item.id)),
       ...STARTUP_CHECKLIST.map(item => item.id),
     ];
     expect(new Set(allIds).size).toBe(allIds.length);
+    for (const legacyId of ['mod-csharp-1', 'mod-csharp-6', 'mod-art-1', 'mod-art-7', 'mod-deep-1', 'mod-deep-5', 'start-p0-csharp']) {
+      expect(allIds).toContain(legacyId);
+    }
   });
 });
