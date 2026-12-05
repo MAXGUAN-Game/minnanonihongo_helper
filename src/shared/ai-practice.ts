@@ -17,6 +17,7 @@ export const practiceContentSchema = z.discriminatedUnion('kind', [
 export type PracticeContent = z.infer<typeof practiceContentSchema>;
 export const practiceQuestionSchema = z.object({
   id: z.uuid(), lessonId: z.number().int().min(0).max(50), grammarSourceLessonId: z.number().int().min(0).max(50), topic: specialTopicSchema.optional(), review: z.literal(true).optional(),
+  supportingVocabularyMastery: z.string().regex(/^[a-f0-9]{64}$/).optional(),
   scopeVersion: z.literal(2).optional(), grammarId: text, grammarTitle: text, content: practiceContentSchema,
   fingerprints: z.array(z.string().regex(/^[a-f0-9]{64}$/)).max(3),
   model: text, createdAt: z.iso.datetime({ offset: true }),
