@@ -29,7 +29,8 @@ it('retries mastered content words and allows a mastered verb required by the ta
   expect(initial.vocabulary).not.toContainEqual(expect.objectContaining({ word: '猫' }));
   expect(initial.vocabulary).toContainEqual(expect.objectContaining({ word: 'あります' }));
   expect(initial.masteredVocabulary).toBeUndefined();
-  expect(initial.generationPlan.preferredVocabulary).not.toContainEqual(expect.objectContaining({ word: '猫' }));
+  expect(initial.generationPlan.preferredVocabulary).toBeUndefined();
+  expect(initial.studiedVocabulary.split('、')).not.toContain('猫');
   expect(retry.retry).toContain('猫');
   expect(retry.repairCandidate).toBeUndefined();
   expect(audit).toMatchObject({ purpose: 'scope-audit', vocabulary: initial.vocabulary, masteredVocabulary: expect.arrayContaining([expect.objectContaining({ word: '猫' })]) });
