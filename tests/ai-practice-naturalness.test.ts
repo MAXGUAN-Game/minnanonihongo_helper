@@ -4,9 +4,9 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { buildApp, type AppOptions } from '../src/server/app';
-import { cumulativeVocabularyUpTo, grammarSummaryRange, practiceNearDuplicate } from '../src/server/ai-practice';
+import { cumulativeVocabularyUpTo, grammarSummaryRange, practiceNearDuplicate, practiceSpeakingGoalIssue, practiceTargetGrammarIssue } from '../src/server/ai-practice';
 import type { PracticeContent, PracticeCurrent } from '../src/shared/ai-practice';
-import { getLesson } from '../src/content';
+import { getLesson, lessons } from '../src/content';
 import { fixtureKey, provider } from './recordings-fixtures';
 
 const apps: ReturnType<typeof buildApp>[] = [];
@@ -270,5 +270,170 @@ describe('natural everyday Japanese generation and audit', () => {
     const a: PracticeContent = { kind: 'dictation', sentence: { jp: '駅へはどのバスに乗ればいいですか。', kana: 'えきへはどのばすにのればいいですか。', zh: '去车站坐哪辆公交车好？' } };
     const b: PracticeContent = { kind: 'dictation', sentence: { jp: '申込書はどこに出せばいいですか。', kana: 'もうしこみしょはどこにだせばいいですか。', zh: '申请表交到哪里好？' } };
     expect(practiceNearDuplicate(a, b, grammar)).toBe(false);
+  });
+});
+
+describe('target grammar and speaking alignment guards', () => {
+  it('accepts every textbook example across all 50 lessons without false positives', () => {
+    for (const lesson of lessons) {
+      for (const grammar of lesson.grammar) {
+        for (const example of grammar.examples) {
+          expect(practiceTargetGrammarIssue({ kind: 'dictation', sentence: example }, grammar), `${grammar.id}: ${example.jp}`).toBeUndefined();
+          expect(practiceTargetGrammarIssue({ kind: 'speaking', goalZh: example.zh, reference: example }, grammar), `${grammar.id}: ${example.jp}`).toBeUndefined();
+        }
+      }
+    }
+  });
+
+  it('rejects missing target grammar markers and meta-prompt speaking goals deterministically', () => {
+    const l35 = getLesson(35)!;
+    const nara = l35.grammar.find(item => item.id === 'l35-g2')!;
+    const brokenSpeaking: PracticeContent = {
+      kind: 'speaking',
+      goalZh: '询问在便利店付款时该怎么操作收银机才好。',
+      reference: {
+        jp: 'コンビニで払うときは、どうすればいいですか。',
+        kana: 'こんびにではらうときは、どうすればいいですか。',
+        zh: '在便利店付款的时候，怎么做才好呢？',
+      },
+    };
+    expect(practiceTargetGrammarIssue(brokenSpeaking, nara)).toContain('なら');
+    expect(practiceSpeakingGoalIssue(brokenSpeaking)).toContain('direct spoken Chinese sentence');
+
+    const validSpeaking: PracticeContent = {
+      kind: 'speaking',
+      goalZh: '在便利店付款的话，用刷卡很方便哦。',
+      reference: {
+        jp: 'コンビニでの支払いなら、カードが便利ですよ。',
+        kana: 'こんびにでのしはらいなら、かーどがべんりですよ。',
+        zh: '在便利店付款的话，用刷卡很方便哦。',
+      },
+    };
+    expect(practiceTargetGrammarIssue(validSpeaking, nara)).toBeUndefined();
+    expect(practiceSpeakingGoalIssue(validSpeaking)).toBeUndefined();
+
+    const directQuestion: PracticeContent = {
+      kind: 'speaking',
+      goalZh: '请问去机场应该坐哪辆公交车？',
+      reference: {
+        jp: 'すみません、空港へはどのバスに乗ればいいですか。',
+        kana: 'すみません、くうこうへはどのばすにのればいいですか。',
+        zh: '请问去机场应该坐哪辆公交车？',
+      },
+    };
+    expect(practiceSpeakingGoalIssue(directQuestion)).toBeUndefined();
+
+    const divergent: PracticeContent = {
+      kind: 'speaking',
+      goalZh: '在便利店付款的话，请告诉我怎么操作收银机。',
+      reference: {
+        jp: '雨なら、家で映画を見ましょう。',
+        kana: 'あめなら、いえでえいがをみましょう。',
+        zh: '下雨的话，在家看电影吧。',
+      },
+    };
+    expect(practiceSpeakingGoalIssue(divergent)).toContain('do not match');
+  });
+
+  it('rejects a speaking candidate missing なら before scope-audit and retries until aligned', async () => {
+    const broken: PracticeContent = {
+      kind: 'speaking',
+      goalZh: '询问在便利店付款时该怎么操作收银机才好。',
+      reference: {
+        jp: 'コンビニで払うときは、どうすればいいですか。',
+        kana: 'こんびにではらうときは、どうすればいいですか。',
+        zh: '在便利店付款的时候，怎么做才好呢？',
+      },
+    };
+    const aligned: PracticeContent = {
+      kind: 'speaking',
+      goalZh: '在便利店付款的话，用刷卡最方便了。',
+      reference: {
+        jp: 'コンビニでの支払いなら、カードが一番便利ですよ。',
+        kana: 'こんびにでのしはらいなら、かーどがいちばんべんりですよ。',
+        zh: '在便利店付款的话，用刷卡最方便了。',
+      },
+    };
+    const calls: Array<{ system: string; context: Record<string, any> }> = [];
+    let genCount = 0;
+    const aiFetch = vi.fn<typeof fetch>(async (_url, init) => {
+      const body = bodyOf(init!);
+      const context = contextOf(init!);
+      calls.push({ system: body.messages[0].content, context });
+      if (context.purpose === 'scope-audit') return provider({ valid: true, reason: '' });
+      return provider(++genCount === 1 ? broken : aligned);
+    });
+
+    // Lesson 35 has 4 grammar items; 0.3 selects index 1 (l35-g2: なら：接住话题给建议)
+    const { app } = createApp(aiFetch, { practiceRandom: () => 0.3 });
+    await configureKey(app);
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/ai-practice/questions',
+      payload: { lessonId: 35, kind: 'speaking', clientRequestId: randomUUID() },
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    const payload = res.json<PracticeCurrent>();
+    expect(payload.question?.grammarId).toBe('l35-g2');
+    expect(payload.question?.content).toEqual(aligned);
+    // First attempt was rejected deterministically before scope-audit
+    expect(calls.map(c => c.context.purpose ?? 'generate')).toEqual(['generate', 'generate', 'scope-audit']);
+    expect(calls[1]!.context.retry).toContain('なら');
+    expect(calls[2]!.system).toContain('full marks');
+
+    // Grading prompt instructs returning a self-consistent reference
+    aiFetch.mockImplementationOnce(async (_url, init) => {
+      const body = bodyOf(init!);
+      expect(body.messages[0].content).toContain('完整表达goalZh所有细节且正确使用targetGrammar');
+      return provider({
+        meaningScore: 40,
+        grammarScore: 30,
+        targetGrammarUsed: true,
+        summaryZh: '表达准确。',
+        grammarFeedbackZh: '正确使用了「なら」。',
+        corrections: [],
+        reference: aligned.reference,
+      });
+    });
+    const gradeRes = await app.inject({
+      method: 'POST',
+      url: `/api/ai-practice/questions/${payload.question!.id}/answer`,
+      payload: { clientAttemptId: randomUUID(), answer: aligned.reference.jp },
+    });
+    expect(gradeRes.statusCode, gradeRes.body).toBe(200);
+    expect(gradeRes.json().result.meaningScore).toBe(40);
+    expect(gradeRes.json().result.grammarScore).toBe(30);
+  });
+
+  it('hides pre-existing unattempted defective queued questions without affecting attempted history', async () => {
+    const aiFetch = vi.fn<typeof fetch>(async () => provider({ valid: true }));
+    const { app, dataDir } = createApp(aiFetch);
+    await configureKey(app);
+
+    const { Store } = await import('../src/server/store');
+    const store = new Store(dataDir);
+    const badQueuedId = randomUUID();
+    const badCurrentId = randomUUID();
+    const badContent: PracticeContent = {
+      kind: 'speaking',
+      goalZh: '询问在便利店付款时该怎么操作收银机才好。',
+      reference: { jp: 'コンビニで払うときは、どうすればいいですか。', kana: 'こんびにではらうときは、どうすればいいですか。', zh: '在便利店付款的时候，怎么做才好呢？' },
+    };
+    store.save('ai_questions', badQueuedId, {
+      id: badQueuedId, lessonId: 35, grammarSourceLessonId: 35, scopeVersion: 2,
+      grammarId: 'l35-g2', grammarTitle: 'なら：接住话题给建议', content: badContent,
+      fingerprints: [], model: 'deepseek-chat', createdAt: new Date().toISOString(),
+    });
+    store.save('ai_questions', badCurrentId, {
+      id: badCurrentId, lessonId: 35, grammarSourceLessonId: 35, scopeVersion: 2,
+      grammarId: 'l35-g2', grammarTitle: 'なら：接住话题给建议', content: badContent,
+      fingerprints: [], model: 'deepseek-chat', createdAt: new Date().toISOString(),
+    });
+    store.save('ai_positions', '35:speaking', { lessonId: 35, kind: 'speaking', questionId: badCurrentId });
+    store.close();
+
+    expect((await app.inject('/api/ai-practice/queued?lessonId=35&kind=speaking')).json()).toEqual([]);
+    expect((await app.inject({ method: 'POST', url: `/api/ai-practice/questions/${badQueuedId}/activate`, payload: { lessonId: 35, kind: 'speaking' } })).json()).toEqual({ question: null, attempt: null });
+    expect((await app.inject('/api/ai-practice/current?lessonId=35&kind=speaking')).json()).toEqual({ question: null, attempt: null });
   });
 });
