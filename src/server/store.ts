@@ -14,7 +14,7 @@ import { practicePositionKey } from '../shared/special-practice';
 import type { PracticeCredit } from '../shared/practice-rank';
 
 const defaults: Omit<Settings, 'hasApiKey'> = { currentLessonId: 1, dailyMinutes: 15, largeText: true, furigana: true, autoplay: true, model: 'deepseek-flash', setupComplete: false };
-type Table = 'progress' | 'attempts' | 'reviews' | 'sessions' | 'recordings' | 'assessments' | 'ai_questions' | 'ai_attempts' | 'ai_positions' | 'vocabulary_mastery' | 'practice_credits';
+type Table = 'verbs' | 'mistakes' | 'first_answers' | 'draws' | 'progress' | 'attempts' | 'reviews' | 'sessions' | 'recordings' | 'assessments' | 'ai_questions' | 'ai_attempts' | 'ai_positions' | 'vocabulary_mastery' | 'practice_credits';
 export class Store {
   readonly db: Database.Database;
   constructor(dataDir: string) {
@@ -34,6 +34,10 @@ export class Store {
       CREATE TABLE IF NOT EXISTS assessments (id TEXT PRIMARY KEY, value TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS recording_files (id TEXT PRIMARY KEY, sha256 TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS ai_questions (id TEXT PRIMARY KEY, value TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS verbs (id TEXT PRIMARY KEY, value TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS mistakes (id TEXT PRIMARY KEY, value TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS draws (id TEXT PRIMARY KEY, value TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS first_answers (id TEXT PRIMARY KEY, value TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS practice_credits (id TEXT PRIMARY KEY, value TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS ai_attempts (id TEXT PRIMARY KEY, value TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS ai_positions (id TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -84,6 +88,9 @@ export class Store {
     args.push(limit);
     return (this.db.prepare(`SELECT value FROM ai_questions WHERE json_extract(value,'$.content.kind')=?${filter} ORDER BY rowid DESC LIMIT ?`).all(...args) as { value: string }[]).map(row => JSON.parse(row.value));
   }
+  verbCount() {
+    return (this.db.prepare("SELECT count(*) AS n FROM verbs WHERE json_extract(value,'$.passed')=1").get() as {n:number}).n;
+  }
   practiceAttempts(questionId: string): PracticeAttempt[] {
     return (this.db.prepare("SELECT value FROM ai_attempts WHERE json_extract(value,'$.questionId')=? ORDER BY rowid").all(questionId) as { value: string }[]).map(row => JSON.parse(row.value));
   }
@@ -105,12 +112,19 @@ export class Store {
   saveRecordingHash(id: string, hash: string) { this.db.prepare('INSERT INTO recording_files (id,sha256) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET sha256=excluded.sha256').run(id, hash); }
   backup(): Backup {
     const { hasApiKey: _, ...settings } = this.settings();
-    return { version: 4, exportedAt: new Date().toISOString(), settings, progress: this.all<Progress>('progress'), attempts: this.all<Attempt>('attempts'), reviews: this.all<ReviewItem>('reviews'), sessions: this.all<Session>('sessions'), recordings: [], assessments: this.all<SpeakingAssessment>('assessments'), aiQuestions: this.all<PracticeQuestion>('ai_questions'), aiAttempts: this.all<PracticeAttempt>('ai_attempts'), aiPositions: this.all<PracticePosition>('ai_positions'), practiceCredits: this.all<PracticeCredit>('practice_credits'), vocabularyMastery: this.all<VocabularyMastery>('vocabulary_mastery') };
+    return { version: 4, verbs:this.all('verbs'), mistakes:this.all('mistakes'),
+      firstAnswers:this.all('first_answers'), draws:this.all('draws'), exportedAt: new Date().toISOString(), settings, progress: this.all<Progress>('progress'), attempts: this.all<Attempt>('attempts'), reviews: this.all<ReviewItem>('reviews'), sessions: this.all<Session>('sessions'), recordings: [], assessments: this.all<SpeakingAssessment>('assessments'), aiQuestions: this.all<PracticeQuestion>('ai_questions'), aiAttempts: this.all<PracticeAttempt>('ai_attempts'), aiPositions: this.all<PracticePosition>('ai_positions'), practiceCredits: this.all<PracticeCredit>('practice_credits'), vocabularyMastery: this.all<VocabularyMastery>('vocabulary_mastery') };
   }
   restore(backup: Backup) {
     this.db.transaction(() => {
-      for (const table of ['progress', 'attempts', 'reviews', 'sessions', 'recordings', 'assessments', 'recording_files', 'ai_questions', 'ai_attempts', 'ai_positions', 'ai_fingerprints', 'vocabulary_mastery', 'practice_credits'] as const) this.db.prepare(`DELETE FROM ${table}`).run();
+      for (const table of ['verbs','mistakes','first_answers','draws','progress', 'attempts', 'reviews', 'sessions', 'recordings', 'assessments', 'recording_files', 'ai_questions', 'ai_attempts', 'ai_positions', 'ai_fingerprints', 'vocabulary_mastery', 'practice_credits'] as const) this.db.prepare(`DELETE FROM ${table}`).run();
       this.saveSettings(backup.settings);
+      if (backup.version === 4) {
+        for (const row of backup.verbs) this.save('verbs',row.id,row);
+        for (const row of backup.mistakes) this.save('mistakes',row.id,row);
+        for (const row of backup.firstAnswers) this.save('first_answers',row.id,row);
+        for (const row of backup.draws) this.save('draws','current',row);
+      }
       if ('practiceCredits' in backup) for (const credit of backup.practiceCredits) this.save('practice_credits', credit.id, credit);
       if ('vocabularyMastery' in backup) for (const value of backup.vocabularyMastery) this.save('vocabulary_mastery', value.wordId, value);
       for (const value of backup.progress) this.save('progress', `${value.lessonId}:${value.stage}`, value);

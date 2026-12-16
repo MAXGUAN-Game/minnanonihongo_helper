@@ -26,10 +26,16 @@ import { CalendarDays, Flame, Rocket, PanelLeftClose, PanelLeftOpen, Minimize2, 
 import './style.css';
 import './schedule.css';
 import './roadmap.css';
+import './revision.css';
+import { Mistakes } from './Mistakes';
+import { VerbPractice } from './VerbPractice';
+import { TextbookReview } from './TextbookReview';
 
-type View = 'home' | 'lessons' | 'study' | 'review' | 'settings' | 'katakana' | 'special' | 'schedule' | 'roadmap';
+type View = 'verbs' | 'textbook' | 'mistakes' | 'home' | 'lessons' | 'study' | 'review' | 'settings' | 'katakana' | 'special' | 'schedule' | 'roadmap';
 function readView(): { view: View; lessonId: number | null; topic?: SpecialTopic } {
   const [name, number] = location.hash.replace('#', '').split('/');
+  if (name === 'review' && (number === 'textbook' || number === 'mistakes')) return {view:number,lessonId:null};
+  if (name === 'special' && number === 'verbs') return {view:'verbs',lessonId:null};
   if (name === 'special' && number === 'katakana') return { view: 'katakana', lessonId: null };
   if (name === 'special') return { view: 'special', lessonId: null, topic: specialTopicSchema.safeParse(number).data ?? 'time' };
   return { view: ['lessons', 'study', 'review', 'settings', 'katakana', 'schedule', 'roadmap'].includes(name) ? name as View : 'lessons', lessonId: number && Number(number) >= 1 && Number(number) <= 50 ? Number(number) : null };
@@ -48,8 +54,9 @@ function App() {
   const [bootstrap, setBootstrap] = useState<Bootstrap | null>(null);
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [route, setRoute] = useState(readView);
-  const [reviewOpen, setReviewOpen] = useState(() => readView().view === 'review');
-  const [specialOpen, setSpecialOpen] = useState(() => ['special', 'katakana'].includes(readView().view));
+  const [reviewOpen, setReviewOpen] = useState(() => window.innerWidth>900 && readView().view === 'review');
+  const [revisionOpen,setRevisionOpen] = useState(()=>window.innerWidth>900 && ['textbook','mistakes'].includes(readView().view));
+  const [specialOpen, setSpecialOpen] = useState(() => window.innerWidth>900 && ['special', 'katakana','verbs'].includes(readView().view));
   const [message, setMessage] = useState('');
   const [loadError, setLoadError] = useState('');
   const [welcome, setWelcome] = useState(false);
@@ -65,7 +72,8 @@ function App() {
   const pageReady = Boolean(bootstrap && lessons.length && !loadError);
   useEffect(() => { if (!pageReady) return; const timer = setTimeout(() => document.querySelector<HTMLHeadingElement>('h1')?.focus({ preventScroll: true }), 30); return () => clearTimeout(timer); }, [route.view, route.lessonId, route.topic, pageReady]);
   async function updateSettings(changes: Partial<Settings> & { apiKey?: string }) { const settings = await api<Settings>('/settings', { method: 'PATCH', body: JSON.stringify(changes) }); setBootstrap(previous => previous ? { ...previous, settings } : previous); return settings; }
-  function navigate(view: View, lessonId?: number | SpecialTopic | 'katakana' | 'minna') { speech.stop(); setMessage(''); location.hash = view === 'katakana' ? 'special/katakana' : view + (lessonId ? '/' + lessonId : ''); window.scrollTo({ top: 0, behavior: 'instant' }); }
+  function navigate(view: View, lessonId?: number | SpecialTopic | 'katakana' | 'minna') { speech.stop(); setMessage(''); if (window.innerWidth<=900) { setSpecialOpen(false);setReviewOpen(false);setRevisionOpen(false); }
+    location.hash = view==='textbook'||view==='mistakes' ? 'review/'+view : view==='verbs'?'special/verbs':view === 'katakana' ? 'special/katakana' : view + (lessonId ? '/' + lessonId : ''); window.scrollTo({ top: 0, behavior: 'instant' }); }
   async function selectLesson(id: number) { try { await updateSettings({ currentLessonId: id }); await refresh(); navigate('study', id); } catch (error) { notice((error as Error).message); } }
   if (loginRequired) return <Login onLogin={() => { setLoginRequired(false); setLoadError(''); void load(); }}/>;
   if (loadError) return <main className="load-screen"><span className="brand-mark"><Rocket/></span><h1>{translate("暂时没有连上学习服务")}</h1><p>{localize(loadError)}</p><p>{localize(['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) ? '请先双击“一键启动”，再试一次。' : translate('请检查网络，稍后重新连接。'))}</p><Button onClick={load}>{translate("重新连接")}<RotateCcw size={18}/></Button></main>;
@@ -73,21 +81,32 @@ function App() {
   const settings = bootstrap.settings;
   const current = lessons.find(lesson => lesson.id === (route.lessonId || settings.currentLessonId)) || lessons[0];
   const homeLesson = lessons.find(lesson => lesson.id === settings.currentLessonId) || lessons[0];
-  const navItems: { id: View; label: string; icon: typeof Home }[] = [{ id: 'lessons', label: t('50课地图', '50課マップ'), icon: Map }, { id: 'special', label: t('专项练习', '集中練習'), icon: Target }, { id: 'review', label: t('综合练习', '総合練習', 'Comprehensive practice'), icon: Lightbulb }, { id: 'schedule', label: t('日程表', 'スケジュール', 'Schedule'), icon: CalendarDays }, { id: 'roadmap', label: t('渡过烈火的贤人', '烈火を渡る賢者', 'The Sage Through Fire'), icon: Flame }, { id: 'settings', label: t('设置', '設定'), icon: SettingsIcon }];
+  const navItems: { id: View; label: string; icon: typeof Home }[] = [{ id: 'lessons', label: t('50课地图', '50課マップ'), icon: Map }, { id: 'special', label: t('专项练习', '集中練習'), icon: Target }, { id: 'review', label: t('综合练习', '総合練習', 'Comprehensive practice'), icon: Lightbulb }, { id:'textbook', label:t('复习','復習','Review'), icon:BookOpen }, { id: 'schedule', label: t('日程表', 'スケジュール', 'Schedule'), icon: CalendarDays }, { id: 'roadmap', label: t('渡过烈火的贤人', '烈火を渡る賢者', 'The Sage Through Fire'), icon: Flame }, { id: 'settings', label: t('设置', '設定'), icon: SettingsIcon }];
   return <div className={`app-layout ${preferences.collapsed ? 'sidebar-collapsed' : ''} ${preferences.immersive ? 'immersive' : ''}`}>
     <a className="skip-link" href="#main" onClick={event => { event.preventDefault(); document.getElementById('main')?.focus(); }}>{t('跳到内容', '本文へ')}</a>
     <aside className="sidebar"><button className="brand" onClick={() => navigate('lessons')} aria-label={t('回到课程地图', '課マップへ')}><span className="brand-mark"><Rocket/></span></button>
       <button className="tool-button sidebar-toggle" onClick={() => setPreferences({ collapsed: !preferences.collapsed })} aria-label={t(preferences.collapsed ? '展开目录' : '收拢目录', preferences.collapsed ? 'メニューを展開' : 'メニューを折りたたむ')}>{preferences.collapsed ? <PanelLeftOpen/> : <PanelLeftClose/>}</button>
       <nav aria-label={t('主导航', 'メインナビゲーション')}>{navItems.map(item => item.id === 'special' ? <div className="special-nav" key={item.id}>
-        <button aria-label={item.label} title={item.label} aria-expanded={specialOpen && !preferences.collapsed} aria-controls="special-subnav" className={['special', 'katakana'].includes(route.view) ? 'active' : ''} onClick={() => { if (preferences.collapsed) { setPreferences({ collapsed: false }); setSpecialOpen(true); } else setSpecialOpen(value => !value); }}><Target size={21}/><span>{localize(item.label)}</span><ChevronDown size={16}/></button>
-        {specialOpen && !preferences.collapsed && <SpecialNav selected={route.view === 'katakana' ? 'katakana' : route.view === 'special' ? route.topic : undefined} choose={topic => topic === 'katakana' ? navigate('katakana') : navigate('special', topic)}/>}
+        <button aria-label={item.label} title={item.label} aria-expanded={specialOpen && !preferences.collapsed} aria-controls="special-subnav" className={['special', 'katakana','verbs'].includes(route.view) ? 'active' : ''} onClick={() => { setRevisionOpen(false); setReviewOpen(false); if (preferences.collapsed) { setPreferences({ collapsed: false }); setSpecialOpen(true); } else setSpecialOpen(value => !value); }}><Target size={21}/><span>{localize(item.label)}</span><ChevronDown size={16}/></button>
+        {specialOpen && !preferences.collapsed && <SpecialNav selected={route.view === 'verbs' ? 'verbs' : route.view === 'katakana' ? 'katakana' : route.view === 'special' ? route.topic : undefined} choose={topic => topic==='verbs'?navigate('verbs'):topic === 'katakana' ? navigate('katakana') : navigate('special', topic)}/>}
       </div> : item.id === 'review' ? <div className="special-nav" key={item.id}>
-        <button aria-label={item.label} title={item.label} aria-expanded={reviewOpen && !preferences.collapsed} aria-controls="review-subnav" className={route.view === 'review' ? 'active' : ''} onClick={() => { if (preferences.collapsed) { setPreferences({ collapsed: false }); setReviewOpen(true); } else setReviewOpen(value => !value); }}><Lightbulb size={21}/><span>{localize(item.label)}</span><ChevronDown size={16}/></button>
+        <button aria-label={item.label} title={item.label} aria-expanded={reviewOpen && !preferences.collapsed} aria-controls="review-subnav" className={route.view === 'review' ? 'active' : ''} onClick={() => { setRevisionOpen(false); setSpecialOpen(false); if (preferences.collapsed) { setPreferences({ collapsed: false }); setReviewOpen(true); } else setReviewOpen(value => !value); }}><Lightbulb size={21}/><span>{localize(item.label)}</span><ChevronDown size={16}/></button>
         {reviewOpen && !preferences.collapsed && <ReviewNav selected={route.view === 'review'} choose={() => navigate('review', 'minna')}/>}
+      </div> : item.id==='textbook' ? <div className="special-nav" key={item.id}>
+        <button aria-label={item.label} title={item.label} aria-expanded={revisionOpen&&!preferences.collapsed} aria-controls="revision-nav"
+          className={['textbook','mistakes'].includes(route.view)?'active':''}
+          onClick={()=>{setSpecialOpen(false);setReviewOpen(false);setRevisionOpen(preferences.collapsed||!revisionOpen);if(preferences.collapsed)setPreferences({collapsed:false});}}>
+          <BookOpen size={21}/><span>{item.label}</span><ChevronDown size={16}/>
+        </button>
+        {revisionOpen&&!preferences.collapsed && <div className="special-subnav" id="revision-nav">
+          {(['textbook','mistakes'] as const).map(view=><button key={view} aria-current={route.view===view?'page':undefined} className={route.view===view?'active':''} onClick={()=>navigate(view)}>
+            {view==='textbook'?t('教材复习','教科書の復習','Textbook review'):t('错题集','間違いノート','Mistakes')}
+          </button>)}
+        </div>}
       </div> : <button key={item.id} aria-label={item.label} title={item.label} className={route.view === item.id || item.id === 'lessons' && route.view === 'study' ? 'active' : ''} onClick={() => navigate(item.id)}><item.icon size={21}/><span>{localize(item.label)}</span></button>)}</nav>
     </aside>
     <div className="main-area"><header className="topbar"><div className="topbar-actions">
-      {preferences.immersive && <select aria-label={t('导航', 'ナビゲーション')} value={route.view === 'katakana' ? 'special/katakana' : route.view === 'special' ? `special/${route.topic}` : route.view === 'review' ? 'review/minna' : route.view} onChange={event => { const [view, topic] = event.target.value.split('/'); navigate(topic === 'katakana' ? 'katakana' : view as View, view === 'review' ? 'minna' : specialTopicSchema.safeParse(topic).data); }}>{route.view === 'study' && <option value="study">{localize(current.id)}</option>}{navItems.filter(item => item.id !== 'special' && item.id !== 'review').map(item => <option key={item.id} value={item.id}>{localize(item.label)}</option>)}<optgroup label={t('综合练习', '総合練習', 'Comprehensive practice')}><option value="review/minna">{t('大家的日本语', 'みんなの日本語', 'Minna no Nihongo')}</option></optgroup><optgroup label={t('专项练习', '集中練習')}><option value="special/katakana">{t('片假名', 'カタカナ')}</option>{specialTopics.map(topic => <option key={topic.id} value={`special/${topic.id}`}>{t(topic.zh, topic.ja)}</option>)}</optgroup></select>}
+      {preferences.immersive && <select aria-label={t('导航', 'ナビゲーション')} value={route.view==='verbs'?'special/verbs':route.view === 'katakana' ? 'special/katakana' : route.view === 'special' ? `special/${route.topic}` : route.view === 'review' ? 'review/minna' : route.view} onChange={event => { const [view, topic] = event.target.value.split('/'); navigate(topic==='verbs'?'verbs':topic === 'katakana' ? 'katakana' : view as View, view === 'review' ? 'minna' : specialTopicSchema.safeParse(topic).data); }}>{route.view === 'study' && <option value="study">{localize(current.id)}</option>}{navItems.filter(item => item.id !== 'special' && item.id !== 'review' && item.id !== 'textbook').map(item => <option key={item.id} value={item.id}>{localize(item.label)}</option>)}<optgroup label={t('综合练习', '総合練習', 'Comprehensive practice')}><option value="review/minna">{t('大家的日本语', 'みんなの日本語', 'Minna no Nihongo')}</option></optgroup><optgroup label={t('复习','復習','Review')}><option value="textbook">{t('教材复习','教科書の復習','Textbook review')}</option><option value="mistakes">{t('错题集','間違いノート','Mistakes')}</option></optgroup><optgroup label={t('专项练习', '集中練習')}><option value="special/verbs">{t('动词变形','動詞の活用','Verb conjugation')}</option><option value="special/katakana">{t('片假名', 'カタカナ')}</option>{specialTopics.map(topic => <option key={topic.id} value={`special/${topic.id}`}>{t(topic.zh, topic.ja)}</option>)}</optgroup></select>}
       {bootstrap.deployment === 'web' && <button className="tool-button" onClick={() => void post('/auth/logout', {}).then(() => { speech.stop(); setLoginRequired(true); setBootstrap(null); }).catch(error => notice(error.message))}>{t('退出登录', 'ログアウト')}</button>}
       <select aria-label={t('界面语言', '表示言語')} value={preferences.locale} onChange={event => setPreferences({ locale: event.target.value as 'zh-CN' | 'ja-JP' | 'en-US' })}><option value="zh-CN">{translate("中文")}</option><option value="ja-JP">{translate("日本語")}</option><option value="en-US">English</option></select>
       <button className="tool-button large-text-toggle" aria-pressed={settings.largeText} onClick={() => void updateSettings({ largeText: !settings.largeText }).catch(error => notice(error.message))}>{t('大字', '文字サイズ')}</button>
@@ -96,6 +115,9 @@ function App() {
       <main id="main" className={`page-content${route.view === 'schedule' ? ' schedule-content' : route.view === 'roadmap' ? ' roadmap-content' : ''}`} tabIndex={-1}>
         {preferences.locale !== 'zh-CN' && translationFailed() && <div role="status" className="message-banner">{localize(preferences.locale === 'en-US' ? 'Some translations could not be loaded.' : '一部の翻訳を取得できませんでした。')}<button onClick={retryTranslations}>{localize(preferences.locale === 'en-US' ? 'Retry translation' : '翻訳を再試行')}</button></div>}
         {message && <div className="message-banner" role="status"><span>{localize(message)}</span><button aria-label={translate("关闭提示")} onClick={() => setMessage('')}><X size={20}/></button></div>}
+        {route.view==='verbs' && <VerbPractice/>}
+        {route.view==='textbook' && <TextbookReview lessons={lessons} current={settings.currentLessonId} speech={speech} furigana={settings.furigana}/>}
+        {route.view==='mistakes' && <Mistakes speech={speech} notice={notice} furigana={settings.furigana}/>}
         {route.view === 'katakana' && <Katakana/>}
         {route.view === 'special' && <SpecialPractice key={route.topic} topic={route.topic ?? 'time'} speech={speech} notice={notice} furigana={settings.furigana}/>}
         {route.view === 'review' && <ReviewPractice speech={speech} notice={notice} furigana={settings.furigana}/>}

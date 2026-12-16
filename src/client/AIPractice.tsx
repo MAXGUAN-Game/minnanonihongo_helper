@@ -31,7 +31,7 @@ function PracticeFocus({ question }: { question: PracticeQuestion }) {
   const lessonId = vocabulary ? question.lessonId : question.grammarSourceLessonId;
   return <p className="tiny-note practice-focus">{t('考点', '学習ポイント')}：<span lang="ja">{question.content.kind === 'vocabulary' ? question.content.word : translate(question.grammarTitle)}</span> · {t(`所属单元：第${lessonId}单元`, `出典：第${lessonId}課`)}</p>;
 }
-function PracticeReference({ question, attempt, speech, furigana, suspended = false }: { question: PracticeQuestion; attempt: Extract<PracticeAttempt, { kind: 'speaking' }>; speech: Speech; furigana: boolean; suspended?: boolean }) {
+export function PracticeReference({ question, attempt, speech, furigana, suspended = false }: { question: PracticeQuestion; attempt: Extract<PracticeAttempt, { kind: 'speaking' }>; speech: Speech; furigana: boolean; suspended?: boolean }) {
   const t = useTranslation();
   const [referenceOpen, setReferenceOpen] = useState(true);
   return <details key={attempt.id} open onToggle={event => { setReferenceOpen(event.currentTarget.open); if (!event.currentTarget.open) speech.stop(); }}><summary>{t('查看参考表达', '参考表現を見る')}</summary><PracticeFocus question={question}/><ShadowReading example={attempt.result.reference} speech={speech} furigana={furigana} active={referenceOpen && !suspended}/></details>;
@@ -66,7 +66,7 @@ export function PracticeScoreFeedback({ attempt }: { attempt: Extract<PracticeAt
   </section>;
 }
 
-function AISpeaking({ question, initial, speech, notice, furigana, suspended, onResult, onBusy }: {
+export function AISpeaking({ question, initial, speech, notice, furigana, suspended, onResult, onBusy }: {
   question: PracticeQuestion; initial: PracticeAttempt | null; speech: Speech; notice: (message: string) => void; furigana: boolean; suspended: boolean; onResult: (attempt: PracticeAttempt) => void; onBusy: (busy: boolean) => void;
 }) {
   const [settings, setSettings] = useState<AudioAssessmentSettings | null>(null);

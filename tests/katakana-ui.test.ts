@@ -46,6 +46,10 @@ async function setup(options: { intercept?: (route: Route, index: number, body: 
   const requests: BatchRequest[] = [];
   let offset = 0;
   await page.route('**/__katakana-test', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><html lang="zh-CN"><head><title>片假名练习</title></head><body><div id="root"></div><script type="module" src="/__katakana-test.tsx"></script></body></html>' }));
+  await page.route('**/api/katakana/complete', route => {
+    const {prompt,answer} = route.request().postDataJSON();
+    return route.fulfill({json:{counted:answer===prompt || answer===katakanaToHiragana(prompt)}});
+  });
   await page.route('**/api/katakana/words', async route => {
     const body = route.request().postDataJSON() as BatchRequest; requests.push(body);
     const reply = async () => { const words = entries.slice(offset, offset + body.count); offset += body.count; await route.fulfill({ json: { words } }); };

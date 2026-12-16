@@ -58,7 +58,7 @@ try {
   }
   let navigation = 0;
   async function route(hash) { await page.goto(`${base}/?acceptance=${++navigation}#${hash}`); await page.locator('main h1').waitFor(); }
-  async function stage(name) { await page.locator('.stage-tabs').getByRole('button', { name }).click(); }
+  async function stage(name) { await page.locator('.stage-tabs').getByRole('button', { name }).click(); await page.locator('.stage-tabs [aria-current=step]').getByText(name,{exact:true}).waitFor({state:'attached'}); }
   async function check(name, run) {
     try { await run(); checks.push(name); console.log('PASS ' + name); }
     catch (e) { failures.push({ check: name, error: e.message }); console.log('FAIL ' + name + ': ' + e.message); }
@@ -70,7 +70,9 @@ try {
     await route('review/minna'); await page.getByRole('heading', { name: '大家的日本语', exact: true }).waitFor();
     await route('lessons'); await page.locator('.course-card').first().waitFor();
     assert.equal(await page.title(), 'スーパーミンナノニホンゴ');
-    assert.equal(await page.locator('.sidebar nav > button, .sidebar nav > .special-nav > button').count(), 5);
+    for (const name of ['50课地图','专项练习','综合练习','复习','日程表','渡过烈火的贤人','设置']) {
+      assert.equal(await page.locator('.sidebar nav').getByRole('button',{name,exact:true}).count(),1);
+    }
     for (const label of ['今天学什么', '复习卡点', '听讲解']) assert.equal(await page.getByRole('button', { name: label, exact: true }).count(), 0);
     assert.equal((await api('/recordings')).status, 410);
   });
@@ -108,7 +110,7 @@ try {
     const first = vocabulary.words[0];
     assert.equal(await page.getByText(first.meaning, { exact: true }).isVisible(), false);
     await page.getByRole('button', { name: first.word, exact: true }).click();
-    await page.getByRole('dialog').waitFor();
+    await page.getByRole('dialog').locator('.word-example').waitFor();
     assert.ok((await page.getByRole('dialog').innerText()).includes(first.detail.example.jp));
     await page.keyboard.press('Escape');
     assert.equal(await page.getByRole('dialog').count(), 0);
@@ -137,7 +139,7 @@ try {
     await route('study/14'); await stage('听力');
     assert.deepEqual(await page.locator('.content-switch').first().locator('button').allTextContents(), ['教材原声 MP3', '对话练习', 'AI练习']);
     await page.getByRole('button', { name: '对话练习', exact: true }).click(); const listening = lessons[13].listening[0];
-    await page.locator('.answer-choices button').nth((listening.answer + 1) % 4).click(); await page.locator('.answer-feedback').waitFor();
+    await page.locator('.answer-choices button').nth((listening.answer + 1) % listening.options.length).click(); await page.locator('.answer-feedback').waitFor();
     await page.locator('.answer-choices button').nth(listening.answer).click();
     await page.waitForFunction(async id => (await (await fetch('/api/backup')).json()).attempts.filter(a => a.itemId === id).length >= 2, listening.id);
     const attempts = (await api('/backup')).value.attempts.filter(a => a.itemId === listening.id); assert.equal(attempts.at(-1).usedHint, true);

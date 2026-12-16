@@ -43,9 +43,9 @@ function KanaCharacters() {
     if (credit.pending) return;
     if (composing.current || !answer.trim() || advanceTimer.current) return;
     const correct = answer.trim() === item.hiragana || answer.trim() === item.katakana;
-    if (!correct) setFeedback('wrong');
-    if (!correct) return;
-    if (!passed.current) { if (!await credit.record(questionId.current, 'kana', item.katakana, answer.trim())) return; passed.current = true; setCount(n => n + 1); }
+    if (!passed.current && !await credit.record(questionId.current, 'kana', item.katakana, answer.trim())) return;
+    if (!correct) { setFeedback('wrong'); return; }
+    if (!passed.current) { passed.current = true; setCount(n => n + 1); }
     setFeedback('correct');
     if (getPreferences().autoAdvanceOnEnter) advanceTimer.current = setTimeout(() => {
       advanceTimer.current = null;

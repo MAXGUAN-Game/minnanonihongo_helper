@@ -1,6 +1,6 @@
 import { translate, localize } from './i18n';
 import { VocabularyList } from './VocabularyList';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, Check, Headphones, Mic } from 'lucide-react';
 import type { Bootstrap, Lesson, Mastery, Progress, Stage } from '../shared/types';
 import type { Speech } from './speech';
@@ -27,6 +27,7 @@ export function Study({ lesson, bootstrap, speech, notice, refresh }: { lesson: 
   const isAI = (stage === 'listen' && listenMode === 'ai') || stage === 'speak';
   const [reveal, setReveal] = useState(false);
   const [usedHint, setUsedHint] = useState(false);
+  const roundId = useRef(crypto.randomUUID());
   const [picked, setPicked] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const settings = bootstrap.settings;
@@ -35,7 +36,7 @@ export function Study({ lesson, bootstrap, speech, notice, refresh }: { lesson: 
   async function save(nextStage: Stage, nextCursor: number, status: Mastery = 'seen', itemId?: string) {
     await post<Progress>('/progress', { lessonId: lesson.id, stage: nextStage, cursor: nextCursor, status, itemId }); await refresh();
   }
-  function resetCard() { speech.stop(); setReveal(false); setPicked(null); setUsedHint(false); }
+  function resetCard() { roundId.current = crypto.randomUUID(); speech.stop(); setReveal(false); setPicked(null); setUsedHint(false); }
   async function changeStage(next: Stage) { if (busy) return; const prior = records.find(p => p.stage === next); setBusy(true); try { await save(next, prior?.cursor || 0); resetCard(); setStage(next); setIndex(prior?.cursor || 0); } catch (error) { notice((error as Error).message); } finally { setBusy(false); } }
   async function move(delta: number, status: Mastery = 'seen') {
     if (busy) return; setBusy(true);
@@ -69,7 +70,7 @@ export function Study({ lesson, bootstrap, speech, notice, refresh }: { lesson: 
       {isAI && <AIPractice key={`${lesson.id}:${stage}:${aiListenKind}`} lessonId={lesson.id} kind={stage === 'speak' ? 'speaking' : aiListenKind} speech={speech} notice={notice} furigana={settings.furigana}/>}
       {stage === 'understand' && <><div className="card-label"><BookOpen size={18}/>{translate("一个句型，两个小例子")}</div><h2>{localize(grammar.title)}</h2><p className="explain-short">{localize(grammar.explanation)}</p><div className="pattern" aria-label={translate("句型结构")}>{grammar.pattern.map((part, i) => <span key={i} className={`pattern-part part-${i % 3}`}>{localizePattern(part)}</span>)}</div><div className="example-list">{grammar.examples.map((example, i) => <Sentence key={i} example={example} speech={speech} furigana={settings.furigana}/>)}</div></>}
       {stage === 'listen' && listenMode === 'textbook' && <TextbookAudio lessonId={lesson.id} speech={speech}/>}
-      {stage === 'listen' && listenMode === 'original' && <><div className="card-label"><Headphones size={18}/>{translate("先听，再看")}</div><h2>{localize(audio.title)}</h2><AudioControls speech={speech} sourceId={listeningSourceId} onPlay={() => speech.say(audio.lines, 'ja-JP', 1, listeningSourceId)}/><h3 className="question-title">{localize(audio.question)}</h3><div className="answer-choices">{audio.options.map((option, i) => <button key={i} className={picked === i ? picked === audio.answer ? 'correct' : 'try-again' : ''} onClick={async () => { setPicked(i); if (i !== audio.answer) setUsedHint(true); try { await post('/attempts', { lessonId: lesson.id, itemId: audio.id, result: i === audio.answer ? usedHint ? 'hint' : 'good' : 'again', answer: option, usedHint }); await save(stage, cursor, i === audio.answer ? usedHint ? 'assisted' : 'independent' : 'seen', audio.id); } catch (error) { notice((error as Error).message); } }}><span>{String.fromCharCode(65 + i)}</span>{localize(option)}{picked === i && i === audio.answer && <Check size={19}/>}</button>)}</div>{picked !== null && <div className={`answer-feedback ${picked === audio.answer ? 'success' : ''}`} role="status">{localize(picked === audio.answer ? translate('听懂这个意思了。') : translate('再听一遍，或者看看原文。'))} {localize(audio.explanation)}</div>}<button className="text-button transcript-toggle" aria-expanded={reveal} onClick={() => { setReveal(!reveal); setUsedHint(true); }}>{localize(reveal ? translate('收起原文') : translate('需要帮助？看原文与中文'))}</button>{reveal && <div className="listening-transcript">{audio.lines.map((line, i) => <div className="dialogue-line" key={i}><span>{localize(i % 2 ? 'B' : 'A')}</span><Sentence example={line} speech={speech} furigana={settings.furigana}/></div>)}</div>}</>}
+      {stage === 'listen' && listenMode === 'original' && <><div className="card-label"><Headphones size={18}/>{translate("先听，再看")}</div><h2>{localize(audio.title)}</h2><AudioControls speech={speech} sourceId={listeningSourceId} onPlay={() => speech.say(audio.lines, 'ja-JP', 1, listeningSourceId)}/><h3 className="question-title">{localize(audio.question)}</h3><div className="answer-choices">{audio.options.map((option, i) => <button key={i} className={picked === i ? picked === audio.answer ? 'correct' : 'try-again' : ''} disabled={busy} onClick={async () => { setBusy(true); setPicked(i); if (i !== audio.answer) setUsedHint(true); try { await post('/attempts', { roundId:roundId.current,choice:i,lessonId: lesson.id, itemId: audio.id, result: i === audio.answer ? usedHint ? 'hint' : 'good' : 'again', answer: option, usedHint }); await save(stage, cursor, i === audio.answer ? usedHint ? 'assisted' : 'independent' : 'seen', audio.id); } catch (error) { notice((error as Error).message); } finally { setBusy(false); } }}><span>{String.fromCharCode(65 + i)}</span>{localize(option)}{picked === i && i === audio.answer && <Check size={19}/>}</button>)}</div>{picked !== null && <div className={`answer-feedback ${picked === audio.answer ? 'success' : ''}`} role="status">{localize(picked === audio.answer ? translate('听懂这个意思了。') : translate('再听一遍，或者看看原文。'))} {localize(audio.explanation)}</div>}<button className="text-button transcript-toggle" aria-expanded={reveal} onClick={() => { setReveal(!reveal); setUsedHint(true); }}>{localize(reveal ? translate('收起原文') : translate('需要帮助？看原文与中文'))}</button>{reveal && <div className="listening-transcript">{audio.lines.map((line, i) => <div className="dialogue-line" key={i}><span>{localize(i % 2 ? 'B' : 'A')}</span><Sentence example={line} speech={speech} furigana={settings.furigana}/></div>)}</div>}</>}
 
     </section>
 

@@ -106,9 +106,9 @@ export function KatakanaWords() {
     if (credit.pending) return;
     if (composing.current || waiting || !word || !answer.trim() || advanceTimer.current) return;
     const correct = answer.trim() === katakanaToHiragana(word.word) || answer.trim() === word.word;
-    if (!correct) setFeedback('wrong');
-    if (!correct) return;
-    if (!passed.current) { if (!await credit.record(questionId.current, 'ai', word.word, answer.trim())) return; passed.current = true; setCount(value => value + 1); }
+    if (!passed.current && !await credit.record(questionId.current, 'ai', word.word, answer.trim(), word.meaningZh)) return;
+    if (!correct) { setFeedback('wrong'); return; }
+    if (!passed.current) { passed.current = true; setCount(value => value + 1); }
     setFeedback('correct');
     if (getPreferences().autoAdvanceOnEnter) {
       advanceTimer.current = setTimeout(() => {

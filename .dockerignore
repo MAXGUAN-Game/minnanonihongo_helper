@@ -16,3 +16,6 @@
 !scripts/
 !scripts/setup-speech-linux.mjs
 !scripts/check-speech.mjs
+!scripts/validate-vocabulary-details.ts
+!scripts/check-progress-integrity.mjs
+!scripts/check-release-auth.mjs

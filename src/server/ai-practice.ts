@@ -1,3 +1,4 @@
+import { replayQuestion, saveAssessment } from './mistakes';
 import { vocabularyForLesson } from '../content/vocabulary';
 import { validateWav } from './speech';
 import type { FastifyInstance } from 'fastify';
@@ -380,13 +381,13 @@ export function registerPracticeRoutes(app: FastifyInstance, options: { store: S
   const isCurrentScope = (question: PracticeQuestion) => question.topic || question.review || question.content.kind === 'vocabulary' || (question.scopeVersion === 2 && question.grammarSourceLessonId === question.lessonId);
   app.get('/api/special-practice/ranks', async () => {
     const questions=store.all<PracticeQuestion>('ai_questions'), attempts=store.all<PracticeAttempt>('ai_attempts');
-    return Object.fromEntries(['katakana','time','date','count','number','price'].map(topic=>[topic,topic==='katakana'
+    return Object.fromEntries(['verbs','katakana','time','date','count','number','price'].map(topic=>[topic,topic==='verbs' ? store.verbCount() : topic==='katakana'
       ? store.all<PracticeCredit>('practice_credits').filter(item=>item.type==='katakana').length
       : passedQuestionIds(questions.filter(question=>question.topic===topic),attempts).size]));
   });
   app.get('/api/special-practice/progress', async request => {
-    const { topic } = z.object({ topic: z.enum(['time', 'date', 'count', 'number', 'price', 'katakana']) }).strict().parse(request.query);
-    const count = topic === 'katakana' ? store.all<PracticeCredit>('practice_credits').filter(item => item.type === 'katakana').length
+    const { topic } = z.object({ topic: z.enum(['time', 'date', 'count', 'number', 'price', 'katakana', 'verbs']) }).strict().parse(request.query);
+    const count = topic === 'verbs' ? store.verbCount() : topic === 'katakana' ? store.all<PracticeCredit>('practice_credits').filter(item => item.type === 'katakana').length
       : passedQuestionIds(store.all<PracticeQuestion>('ai_questions').filter(question => question.topic === topic), store.all<PracticeAttempt>('ai_attempts')).size;
     return { topic, count };
   });
@@ -756,7 +757,7 @@ export function registerPracticeRoutes(app: FastifyInstance, options: { store: S
             inputMode: 'text', answer: input.answer, totalScore: null,
             result: { ...result, ...(question.topic ? { reference: content.reference } : {}), text: input.answer, pronunciationScore: null, pronunciation: { status: 'uncertain', feedbackZh: '拼写回答不评估发音。', issues: [] } },
             usedHint: attemptsFor(question.id).length > 0, createdAt: new Date().toISOString(), latencyMs: Date.now() - started };
-          store.save('ai_attempts', attempt.id, attempt); return attempt;
+          return saveAssessment(store,question,attempt);
         } catch (error) { if (error instanceof ApiError) throw error; throw new ApiError(502, 'PRACTICE_INVALID_RESPONSE', '文字评分未完整返回，请重试提交。'); }
       }
       let correct = false, feedbackZh = '';
@@ -786,10 +787,10 @@ export function registerPracticeRoutes(app: FastifyInstance, options: { store: S
       const attempt: PracticeAttempt = { id: input.clientAttemptId, questionId: question.id, lessonId: question.lessonId, ...(question.topic ? { topic: question.topic } : {}), ...(question.review ? { review: true as const } : {}),
         kind: content.kind as 'dictation' | 'dialogue' | 'vocabulary', ...(reference ? { reference } : {}), answer: input.answer, correct, feedbackZh,
         inputMode, ...(audioHash ? { audioHash } : {}), usedHint: attemptsFor(question.id).length > 0, createdAt: new Date().toISOString(), latencyMs: Date.now() - started };
-      store.save('ai_attempts', attempt.id, attempt); return attempt;
+      return saveAssessment(store,question,attempt);
   }
   app.post<{ Params: { id: string } }>('/api/ai-practice/questions/:id/answer', async request => {
-    const question = questionFor(request.params.id); const input = answerSchema.parse(request.body);
+    const question = replayQuestion(store,request.params.id,'text') ?? questionFor(request.params.id); const input = answerSchema.parse(request.body);
     return serializeAnswer(question.id, input.clientAttemptId, async () => {
       const existing = store.get<PracticeAttempt>('ai_attempts', input.clientAttemptId);
       if (existing) {
@@ -800,7 +801,7 @@ export function registerPracticeRoutes(app: FastifyInstance, options: { store: S
     });
   });
   app.post<{ Params: { id: string } }>('/api/ai-practice/questions/:id/assess-audio', async request => {
-    const question = questionFor(request.params.id);
+    const question = replayQuestion(store,request.params.id,'audio') ?? questionFor(request.params.id);
     const input = z.object({ clientAssessmentId: z.uuid() }).strict().parse(request.query);
     if (!Buffer.isBuffer(request.body)) throw new ApiError(400, 'INVALID_AUDIO', '请提交WAV录音。');
     const audio = request.body;
@@ -824,7 +825,7 @@ export function registerPracticeRoutes(app: FastifyInstance, options: { store: S
       const attempt: PracticeAttempt = { id: input.clientAssessmentId, questionId: question.id, lessonId: question.lessonId, ...(question.topic ? { topic: question.topic } : {}), ...(question.review ? { review: true as const } : {}), kind: 'speaking',
         inputMode: 'audio', audioHash, result, totalScore: result.pronunciationScore === null ? null : result.meaningScore + result.grammarScore + result.pronunciationScore,
         usedHint: attemptsFor(question.id).length > 0, createdAt: new Date().toISOString(), latencyMs: Date.now() - started };
-        store.save('ai_attempts', attempt.id, attempt); return attempt;
+        return saveAssessment(store,question,attempt);
     });
   });
 }

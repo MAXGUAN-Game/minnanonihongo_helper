@@ -21,6 +21,8 @@ import type { SpeakingAssessment } from '../shared/recordings';
 import { audioAssessmentSettingsPatchSchema } from '../shared/audio-assessment';
 import { registerPracticeRoutes, practicePool, questionFingerprints } from './ai-practice';
 import { specialBank, specialGrammar, practicePositionKey } from '../shared/special-practice';
+import { registerVerbs } from './verb-practice';
+import { recordFirst, registerMistakes, validatePracticeBackup } from './mistakes';
 import { registerKatakanaPractice } from './katakana-practice';
 import { courseProgress } from './course-progress';
 
@@ -192,6 +194,8 @@ export function buildApp(options: AppOptions = {}) {
   app.addContentTypeParser('audio/wav', { parseAs: 'buffer', bodyLimit: 1100000 }, (_request, body, done) => done(null, body));
   registerPracticeRoutes(app, { store, aiFetch, audioFetch: options.audioFetch ?? fetch, serialized, random: options.practiceRandom });
   registerKatakanaPractice(app, store, aiFetch, serialized);
+  registerVerbs(app,store,aiFetch,serialized);
+  registerMistakes(app,store);
   registerLocalization(app, store, dataDir, aiFetch);
   app.get('/api/health', async () => deployment.mode === 'web' ? { ok: true, app: 'nihongo-small-steps' } : { ok: true, app: 'nihongo-small-steps', pid: process.pid, root: process.cwd() });
   app.get('/api/bootstrap', async (): Promise<Bootstrap> => {
@@ -254,7 +258,13 @@ export function buildApp(options: AppOptions = {}) {
     return progress;
   });
   app.post('/api/attempts', async request => {
-    const input = parse(attemptInputSchema, request.body);
+    const {roundId, choice, ...input} = parse(attemptInputSchema.extend({roundId:z.uuid().optional(),choice:z.number().int().min(0).max(2).optional()}), request.body);
+    if (roundId || choice !== undefined) {
+      const task = lessonFor(input.lessonId).listening.find(item=>item.id===input.itemId);
+      if (!roundId || choice === undefined || !task) throw new ApiError(400,'INVALID_ITEM','无效的听力题目。');
+      input.result = task.answer === choice ? 'good' : 'again';
+      input.answer = task.options[choice];
+    }
     if (!hasItem(lessonFor(input.lessonId), input.itemId)) throw new ApiError(400, 'INVALID_ITEM', '这个练习不属于当前课程。');
     if (input.recordingId) throw new ApiError(410, 'RECORDINGS_RETIRED', '录音存档已停用，请使用当前题录音评分。');
     const assessment = input.assessmentId ? store.get<SpeakingAssessment>('assessments', input.assessmentId) : undefined;
@@ -263,6 +273,7 @@ export function buildApp(options: AppOptions = {}) {
     }
     const attempt: Attempt = { ...input, result: input.usedHint && input.result === 'good' ? 'hint' : input.result, id: randomUUID(), createdAt: now() };
     store.db.transaction(() => {
+      if (roundId) recordFirst(store,roundId,{type:'listen',lessonId:input.lessonId,itemId:input.itemId},attempt.result !== 'again');
       store.save('attempts', attempt.id, attempt);
     })();
     return attempt;
@@ -348,6 +359,7 @@ export function buildApp(options: AppOptions = {}) {
   app.post('/api/restore', async request => {
     const { backup } = parse(z.object({ backup: backupSchema }).strict(), request.body);
     validateBackup(backup);
+    validatePracticeBackup(backup);
     if (locks.size) throw new ApiError(409, 'STORE_BUSY', '请等当前对话发送完成，再恢复备份。');
     retireRecordingArchives(store, dataDir);
     store.restore(backup);

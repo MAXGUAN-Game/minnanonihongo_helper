@@ -4,7 +4,8 @@ import type { Store } from './store';
 import { ApiError } from './schemas';
 import { requestJson, withDeadline } from './ai-practice';
 import type { KatakanaBatch } from '../shared/katakana-words';
-import { practiceCreditSchema, type PracticeCredit } from '../shared/practice-rank';
+import { recordFirst } from './mistakes';
+import { validKatakanaAnswer, practiceCreditSchema, type PracticeCredit } from '../shared/practice-rank';
 
 const katakanaWordSchema = z.string().trim().min(2).max(40).regex(/^[ァ-ヶー]+$/)
   .refine(word => /[ア-ヴ]/.test(word) && !word.startsWith('ー'), 'Expected a katakana word');
@@ -16,12 +17,21 @@ export function registerKatakanaPractice(app: FastifyInstance, store: Store, aiF
   serialized: <T>(key: string, task: () => T | Promise<T>) => Promise<T>) {
   const completed = new Map<string, { input: string; batch: KatakanaBatch }>();
   app.post('/api/katakana/complete', async request => {
-    const input = z.object({ id: z.uuid(), mode: z.enum(['kana', 'ai']), prompt: z.string().min(1).max(40), answer: z.string().trim().min(1).max(40) }).strict().parse(request.body);
-    const credit = practiceCreditSchema.parse({ ...input, type: 'katakana', createdAt: new Date().toISOString() });
+    const input = z.object({ id: z.uuid(), mode: z.enum(['kana', 'ai']), prompt: z.string().min(1).max(40), answer: z.string().trim().min(1).max(100), meaning:z.string().max(200).optional(), report:z.literal(true).optional() }).strict().parse(request.body);
+    const {meaning,report,...fields} = input;
+    const source = {type:'kana' as const,mode:input.mode,prompt:input.prompt,meaning};
+    if (report && !validKatakanaAnswer(input) && validKatakanaAnswer({...input,answer:input.prompt})) {
+      if (!store.get('practice_credits',input.id)) store.db.transaction(()=>recordFirst(store,input.id,source,false))();
+      return {counted:false};
+    }
+    const credit = practiceCreditSchema.parse({ ...fields, type: 'katakana', createdAt: new Date().toISOString() });
     return serialized(`practice-credit:${input.id}`, () => {
       const existing = store.get<PracticeCredit>('practice_credits', input.id);
       if (existing && (existing.type !== 'katakana' || existing.mode !== input.mode || existing.prompt !== input.prompt || existing.answer !== input.answer)) throw new ApiError(409, 'IDEMPOTENCY_CONFLICT', '这个答题编号已用于其他题目。');
-      if (!existing) store.save('practice_credits', input.id, credit);
+      if (!existing) store.db.transaction(()=>{
+        recordFirst(store,input.id,source,true);
+        store.save('practice_credits', input.id, credit);
+      })();
       return { counted: true };
     });
   });
