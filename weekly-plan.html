@@ -127,7 +127,7 @@
     #daily .task-star { padding:5px; font-size:1.35rem; color:var(--muted); }
     #daily .task-star[aria-pressed=true] { color:#a36400; }
     #daily .daily-empty { text-align:center; padding:32px 8px; color:var(--muted); font-size:.95rem; }
-    #done-group { font-size:.95rem; }
+    #done-group,#done-goals { font-size:.95rem; }
 
     @media(max-width:900px) {
       .daily-columns { grid-template-columns:1fr; gap:14px; }
@@ -148,7 +148,9 @@
     [data-tier=gold] { --tone:#694c0b; --edge:#b78f25; --tier:linear-gradient(125deg,#f5df8b,#e7c355); }
     [data-tier=diamond] { --tone:#18566b; --edge:#4f9eb7; --tier:linear-gradient(145deg,#b3e7ed,#8ed0e2 55%,#b6bbed); }
     [data-tier=prismatic] { --tone:#35436d; --edge:#b4bee3; --tier:linear-gradient(145deg,#ffffffa6,transparent 38%,#ffffff80 49%,transparent 61%),linear-gradient(128deg,#effcff,#dcf5fa 23%,#e4ecff 48%,#e9e1f8 73%,#f5efff); }
-    #goal-list { display:grid; gap:10px; }
+    #done-goals summary { padding:10px 0; }
+    #goal-total:not(:empty) { margin-top:12px; }
+    .goal-list { display:grid; gap:10px; }
     .goal-row { min-width:0; display:grid; gap:6px; align-items:center; }
     #daily .goal-row>.task-badge { justify-self:start; max-width:100%; overflow-wrap:anywhere; }
     .rank { min-width:0; background:var(--tier); color:var(--tone); border:1px solid var(--edge); border-left:4px solid var(--tone); border-radius:15px; padding:12px 14px; }
@@ -164,11 +166,11 @@
     .stat-total small { display:block; font-weight:400; color:var(--muted); }
     #goal-panel:not(.expanded) :is(.time-cell,#time-caption) { display:none; }
     @media(min-width:901px) {
-      .expanded #goal-list { grid-template-columns:fit-content(14%) minmax(0,1fr); gap:10px; }
+      .expanded .goal-list { grid-template-columns:fit-content(14%) minmax(0,1fr); gap:10px; }
       .expanded .goal-row { grid-column:1/-1; grid-template-columns:subgrid; gap:10px; }
       .expanded .rank { display:grid; align-items:center; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(170px,28%); gap:16px; }
       .expanded .goal-progress,.expanded .time-cell { margin:0; }
-      .expanded :is(.stat-total,.daily-empty) { grid-column:1/-1; }
+      .expanded .daily-empty { grid-column:1/-1; }
     }
     #daily-columns.collapsed { display:block; }
     #daily-controls h3 { margin-right:auto; }
@@ -285,7 +287,12 @@
               <div id="weekly-controls"><button class="btn" id="new-goal">＋ 添加计划</button></div>
             </div>
             <p>点空圈完成一次，点勾取消一次。<span id="time-caption">右侧为已完成 / 计划时长。</span></p>
-            <div id="goal-list"></div>
+            <div id="goal-list" class="goal-list"></div>
+            <details id="done-goals" open>
+              <summary id="done-goals-label"></summary>
+              <div id="done-goal-list" class="goal-list"></div>
+            </details>
+            <div id="goal-total"></div>
           </aside>
         </div>
       </section>
@@ -636,15 +643,13 @@
         return {categories,total};
       }
       const tiers=['iron','silver','gold','diamond','prismatic'];
-      const rankLevel=summary=>Math.floor(4*summary.current/summary.target);
-      function rankMedal(summary){
-        const level=rankLevel(summary);
+      function rankMedal(goal,level){
         const icon=element('span','medal');
         icon.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">'+
           (level>=3?'<path d="M2 9 7 3H17L22 9 12 21Z M2 9H22 M10 3 8 9 12 21 16 9 14 3"/>':
             '<path d="M8 13 2 5 5 2H19L22 5 16 13 M8 2 12 9 16 2"/><circle cx="12" cy="16" r="5"/><circle cx="12" cy="16" r="1"/>')+'</svg>';
         icon.append(['黑铁','白银','黄金','钻石','棱彩'][level]);
-        icon.title='类别进度 '+summary.current+' / '+summary.target+' 次';
+        icon.title='事项进度 '+goal.current+' / '+goal.target+' 次';
         return icon;
       }
       function weekTotal(total){
@@ -654,8 +659,8 @@
       }
       function renderGoal(goal,summary){
         const row=element('article','goal-row');
-        const complete=goal.current===goal.target;
-        row.classList.toggle('complete',complete);
+        row.dataset.goalId=goal.id;
+        row.classList.toggle('complete',isComplete(goal));
         const head=element('div','goal-head');
         const title=element('button','goal-name',goal.title);
         if(goal.minutes)title.append(element('small','goal-duration','每次 '+goal.minutes+' 分钟'));
@@ -663,7 +668,8 @@
         const edit=element('button','goal-edit','编辑');
         edit.setAttribute('aria-label','编辑 '+goal.title);
         edit.onclick=title.onclick;
-        head.append(title,rankMedal(summary),edit);
+        const level=Math.floor(4*goal.current/goal.target);
+        head.append(title,rankMedal(goal,level),edit);
         const progress=element('div','goal-progress');
         const circles=element('div','circles');
         circles.setAttribute('role','group');
@@ -676,9 +682,11 @@
           circle.setAttribute('aria-label',goal.title+' 第 '+(index+1)+' 次，'+(checked?'取消一次':'完成一次'));
           circle.onclick=()=>{
             const current=goal.current+(checked?-1:1);
-            const position=goals().indexOf(goal);
             updateGoals(goals().map(item=>item===goal?{...item,current}:item));
-            $('goal-list').children[position].querySelectorAll('.circle')[index].focus({preventScroll:true});
+            const updated=[...document.querySelectorAll('.goal-row')].find(node=>node.dataset.goalId===goal.id);
+            const focusTarget=updated.classList.contains('complete')&&!$('done-goals').open
+              ? $('done-goals-label') : updated.querySelectorAll('.circle')[index];
+            focusTarget.focus({preventScroll:true});
           };
           circles.append(circle);
         }
@@ -692,7 +700,7 @@
           cell.append(element('span','category-total','本类合计 '+timePair(summary)));
         }
         const card=element('div','rank');
-        card.dataset.tier=tiers[rankLevel(summary)];
+        card.dataset.tier=tiers[level];
         card.append(head,progress,cell);
         row.append(badge(goal.category),card);
         return row;
@@ -741,11 +749,22 @@
         (dailyMode?$('daily-controls'):$('weekly-controls')).prepend($('daily-undo'));
         $('daily-undo').disabled=!history.length;
         if(dailyMode)renderDaily();
+        renderGoals(goals());
+      }
+      const isComplete=goal=>goal.current===goal.target;
+      function renderGoals(items){
+        const pending=items.filter(goal=>!isComplete(goal));
+        const done=items.filter(isComplete);
+        // Keep category subtotals visible on the last pending row when possible.
+        const summary=summarize([...done,...pending]);
+        const card=goal=>renderGoal(goal,summary.categories.get(goal.category));
         const list=$('goal-list');
-        const summary=summarize(goals());
-        list.replaceChildren(...goals().map(goal=>renderGoal(goal,summary.categories.get(goal.category))));
-        if(!dailyMode&&summary.total.items)list.append(weekTotal(summary.total));
-        if(!list.children.length)list.append(element('p','daily-empty','这周还没有计划。添加一件想做的事，设定期望次数。'));
+        list.replaceChildren(...pending.map(card));
+        if(!items.length)list.append(element('p','daily-empty','这周还没有计划。添加一件想做的事，设定期望次数。'));
+        $('done-goals').hidden=!done.length;
+        $('done-goals-label').textContent='已完成 · '+done.length;
+        $('done-goal-list').replaceChildren(...done.map(card));
+        $('goal-total').replaceChildren(...(!dailyMode&&items.length?[weekTotal(summary.total)]:[]));
       }
       function switchMode(daily){dailyMode=daily;render();}
       function remember(){
