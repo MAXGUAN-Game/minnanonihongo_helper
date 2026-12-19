@@ -60,7 +60,7 @@
     .deleted .category-name { text-decoration:line-through; }
     .category-controls { display:flex; align-items:center; gap:8px; }
     .category-controls select { min-width:0; flex:1; }
-    .goal-duration { display:block; color:var(--muted); font-weight:400; font-size:.85rem; }
+    .choice-progress { display:block; color:var(--muted); font-weight:400; font-size:.85rem; }
     #daily .task-line .task-badge { max-width:40%; overflow-wrap:anywhere; }
     .goal-progress { justify-content:space-between; margin-top:10px; }
     .goal-count { font-variant-numeric:tabular-nums; white-space:nowrap; font-size:.95rem; color:var(--muted); }
@@ -155,7 +155,7 @@
     #daily .goal-row>.task-badge { justify-self:start; max-width:100%; overflow-wrap:anywhere; }
     .rank { min-width:0; background:var(--tier); color:var(--tone); border:1px solid var(--edge); border-left:4px solid var(--tone); border-radius:15px; padding:12px 14px; }
     .medal { display:inline-flex; align-items:center; gap:4px; font-size:.8rem; white-space:nowrap; }
-    #daily .rank :is(.goal-edit,.goal-count,.goal-duration) { color:inherit; }
+    #daily .rank :is(.goal-edit,.goal-count) { color:inherit; }
     #daily .rank .circle[aria-pressed=false] { background:#ffffffbd; box-shadow:inset 0 0 0 1.5px #26372e66; }
     #daily .rank .circle:hover { outline-color:var(--tone); }
     .goal-count { font-weight:600; }
@@ -663,7 +663,6 @@
         row.classList.toggle('complete',isComplete(goal));
         const head=element('div','goal-head');
         const title=element('button','goal-name',goal.title);
-        if(goal.minutes)title.append(element('small','goal-duration','每次 '+goal.minutes+' 分钟'));
         title.onclick=()=>openGoal(goal);
         const edit=element('button','goal-edit','编辑');
         edit.setAttribute('aria-label','编辑 '+goal.title);
@@ -723,11 +722,9 @@
           button.type='button';
           button.disabled=added.has(goal.id);
           const title=element('span','choice-title',goal.title);
-          title.append(element('small','goal-duration',goal.current+' / '+goal.target+' 次'+
-            (goal.minutes?' · 每次 '+goal.minutes+' 分钟':'')));
+          title.append(element('small','choice-progress',goal.current+' / '+goal.target+' 次'));
           button.append(badge(goal.category),title,element('span','',button.disabled?'已添加':'＋ 添加'));
-          button.onclick=()=>saveTask({...newTask(goal.title),category:goal.category,sourceId:goal.id,
-            notes:goal.minutes?'每次 '+goal.minutes+' 分钟':''});
+          button.onclick=()=>saveTask({...newTask(goal.title),category:goal.category,sourceId:goal.id});
           choices.append(button);
         }
         if(!choices.children.length){
@@ -861,14 +858,16 @@
         const name=element('button','task-name',task.title);
         name.onclick=()=>editTask(task);
         if(task.start!==undefined)name.prepend(element('small','',taskTime(task)));
-        if(task.notes)name.append(element('small','',task.notes));
+        // 旧版快捷添加会把单次时长写到备注里，展示时隐藏，保留原始数据。
+        const legacyDuration=task.sourceId && /^每次 [1-9]\d{0,3} 分钟$/.test(task.notes);
+        if(task.notes && !legacyDuration)name.append(element('small','',task.notes));
         const star=element('button','task-star',task.starred?'★':'☆');
         star.setAttribute('aria-label','标为重点 '+task.title);
         star.setAttribute('aria-pressed',String(task.starred));
         star.onclick=()=>saveTask({...task,starred:!task.starred});
-        row.append(check,name);
+        row.append(check);
         if(task.category)row.append(badge(task.category));
-        row.append(star);
+        row.append(name,star);
         return row;
       }
       function renderTasks(tasks) {

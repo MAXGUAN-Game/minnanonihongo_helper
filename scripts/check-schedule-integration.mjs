@@ -53,7 +53,7 @@ try {
   await expect(ui('.rank')).toHaveAttribute('data-tier','diamond');
   await expect(ui('.goal-time')).toHaveText('3小时 / 3小时45分钟');
   await expect(ui('.stat-total')).toContainText('3小时 / 3小时45分钟');
-  await expect(ui('.goal-duration')).toHaveText('每次 45 分钟');
+  await expect(ui('.goal-name')).toHaveText('透视练习');
   const circle = await checked.first().boundingBox();
   const icon = await checked.first().locator('svg').boundingBox();
   for (const [axis, size] of [['x', 'width'], ['y', 'height']]) {
@@ -96,7 +96,19 @@ try {
   await ui('.choice').click();
   await expect(ui('.choice')).toBeDisabled();
   await expect(ui('.task-line .task-badge')).toHaveText('速写');
-  await expect(ui('.task-line')).toContainText('透视练习');
+  await expect(ui('.choice-title')).toHaveText('透视练习4 / 24 次');
+  const taskTitle = ui('.task-line input + .task-badge + .task-name');
+  await expect(taskTitle).toHaveText('透视练习');
+  await taskTitle.click();
+  await expect(ui('#task-notes')).toHaveValue('');
+  await ui('#task-notes').fill('每次 45 分钟');
+  await ui('#task-form .primary').click();
+  await expect(taskTitle).toHaveText('透视练习');
+  await taskTitle.click();
+  await expect(ui('#task-notes')).toHaveValue('每次 45 分钟');
+  await ui('#task-notes').fill('练习两点透视');
+  await ui('#task-form .primary').click();
+  await expect(taskTitle).toContainText('练习两点透视');
   await ui('#expand-week').click();
   await expect(ui('#goal-panel')).toBeVisible();
   await expect(ui('#goal-list .task-badge')).toHaveText('速写');
