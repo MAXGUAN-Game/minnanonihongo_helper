@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f7f2">
-  <title>一周计划 · 给重要的事留出时间</title>
+  <title>日程表 · 每日清单与每周计划</title>
   <style>
     :root { color-scheme: light; --bg:#f6f7f2; --surface:#fff; --ink:#26372e; --muted:#5f6d62; --line:#e2e7dd; --green:#315c43; --purple:#695199; --orange:#9a562d; --shadow:0 8px 30px #26372e05; }
     * { box-sizing:border-box; }
@@ -16,11 +16,7 @@
     :focus-visible { outline:3px solid #628b69; outline-offset:3px; }
     button { color:inherit; }
     .shell { max-width:1640px; margin:auto; padding:0 44px; }
-    .topbar { height:82px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--line); gap:20px; }
-    .brand { display:flex; align-items:center; gap:12px; font-weight:750; font-size:18px; letter-spacing:1px; }
-    .brand-mark { width:36px; height:36px; display:grid; place-items:center; background:var(--green); color:white; border-radius:11px; }
-    .brand-sub { font-size:11px; font-weight:500; letter-spacing:2px; color:var(--muted); margin-left:8px; }
-    .top-actions,.actions,.week-nav,.toolbar,.filters,.legend,.footer-meta { display:flex; align-items:center; gap:10px; }
+    .top-actions,.actions { display:flex; align-items:center; gap:10px; }
     .status { color:var(--muted); font-size:12px; display:flex; align-items:center; gap:7px; }
     .status::before { content:""; width:6px; height:6px; background:#619276; border-radius:50%; flex-shrink:0; }
     .status.error { color:#ae412f; }
@@ -33,71 +29,6 @@
     .btn.icon { width:36px; min-height:36px; padding:6px; }
     .btn.danger { color:#a84737; background:#fff6f3; border-color:#ecd9d3; }
     svg { width:18px; height:18px; display:block; flex-shrink:0; }
-    .hero { display:flex; justify-content:space-between; align-items:flex-end; gap:32px; padding:36px 0 27px; }
-    .eyebrow { font-size:10px; letter-spacing:2.5px; color:#58715b; font-weight:750; margin:0 0 10px; }
-    h1 { font-size:clamp(26px,2.5vw,38px); line-height:1.35; letter-spacing:-1px; margin:0 0 10px; font-weight:750; }
-    .hero p { margin:0; color:var(--muted); font-size:13px; }
-    .hero-aside { display:flex; align-items:center; gap:11px; padding:13px 17px; border:1px solid var(--line); border-radius:12px; background:#eef2e9; flex-shrink:0; }
-    .hero-aside svg { color:#59705a; width:24px; height:24px; }
-    .hero-aside strong { font-size:12px; display:block; }
-    .hero-aside span { font-size:11px; color:var(--muted); }
-    .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:27px; }
-    .stat { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:19px 22px; box-shadow:var(--shadow); display:flex; gap:20px; justify-content:space-between; min-height:135px; }
-    .stat-label { display:flex; align-items:center; gap:9px; font-size:13px; font-weight:650; }
-    .stat-icon { display:grid; place-items:center; width:27px; height:27px; border-radius:8px; font-size:19px; }
-    .stat[data-cat="japanese"] .stat-icon { background:var(--stat-bg); color:var(--stat-ink); }
-    .stat[data-cat="fitness"] .stat-icon { background:#e9f1e7; color:var(--green); }
-    .stat[data-cat="game"] .stat-icon { background:#fff0e4; color:var(--orange); }
-    .stat-value { font-size:31px; font-weight:700; line-height:1.3; margin-top:10px; letter-spacing:-.8px; }
-    .stat-value small { font-size:12px; font-weight:500; color:var(--muted); margin:0 3px; letter-spacing:0; }
-    .stat-note { font-size:11px; color:var(--muted); margin-top:4px; }
-    .spark { align-self:flex-end; display:flex; align-items:flex-end; gap:5px; height:49px; padding-bottom:3px; }
-    .spark span { width:10px; background:#ded5ef; border-radius:4px 4px 2px 2px; }
-    [data-cat="fitness"] .spark span { background:#b6cbb0; }
-    [data-cat="game"] .spark span { background:#edc7a6; }
-    .planner { background:#fff; border:1px solid var(--line); border-radius:16px; box-shadow:var(--shadow); overflow:hidden; }
-    .planner-head { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:21px 23px 17px; }
-    .week-info { margin-right:10px; }
-    .week-info h2 { font-size:18px; margin:0; letter-spacing:-.3px; }
-    .week-info p { margin:3px 0 0; font-size:11px; color:var(--muted); }
-    .week-nav { gap:5px; }
-    .toolbar { justify-content:space-between; gap:16px; padding:0 23px 17px; flex-wrap:wrap; }
-    .filters { gap:5px; padding:4px; background:#f3f5ef; border-radius:9px; }
-    .filter { background:transparent; border:0; border-radius:6px; padding:6px 12px; color:var(--muted); font-size:12px; white-space:nowrap; }
-    .filter.active { background:white; color:var(--ink); box-shadow:0 1px 5px #0000000d; font-weight:650; }
-    .filter-dot { display:inline-block; width:6px; height:6px; border-radius:50%; margin-right:6px; vertical-align:2px; }
-    .toggle { display:flex; align-items:center; gap:7px; color:var(--muted); font-size:12px; cursor:pointer; white-space:nowrap; }
-    input[type="checkbox"] { accent-color:var(--green); width:16px; height:16px; }
-    .board-scroll { overflow-x:auto; scrollbar-width:thin; scrollbar-color:#c5cebf #f6f7f2; }
-    .board { display:grid; grid-template-columns:repeat(7,minmax(150px,1fr)); min-width:1100px; align-items:stretch; border-top:1px solid var(--line); }
-    .day { min-width:0; border-right:1px solid var(--line); background:#fdfefa; }
-    .day:last-child { border-right:0; }
-    .day.weekend { background:#f8f9f5; }
-    .day.today { background:#f5f9f1; }
-    .day-head { padding:16px 12px 13px; border-bottom:1px solid var(--line); min-height:108px; }
-    .day-heading { display:flex; align-items:center; justify-content:space-between; gap:6px; }
-    .day-name { font-size:12px; font-weight:650; }
-    .day-date { font-size:21px; font-weight:650; width:34px; height:34px; display:grid; place-items:center; }
-    .today .day-date { background:var(--green); color:white; border-radius:50%; }
-    .day-meta { display:flex; align-items:center; justify-content:space-between; gap:4px; margin-top:8px; font-size:10px; color:var(--muted); }
-    .day-type { border:1px solid #e0e6d9; background:#f0f3eb; color:#5d6e57; border-radius:5px; padding:2px 5px; }
-    .day-list { display:flex; flex-direction:column; gap:8px; padding:12px 9px; min-height:520px; }
-    .event { position:relative; display:block; width:100%; text-align:left; border:1px solid transparent; border-left:3px solid var(--event-color); border-radius:7px; background:var(--event-bg); color:var(--event-ink); padding:10px 9px; transition:transform .14s,box-shadow .14s; }
-    .event:hover { transform:translateY(-2px); box-shadow:0 5px 11px #20322610; }
-    .event-time { font-size:10px; letter-spacing:.1px; font-variant-numeric:tabular-nums; display:flex; align-items:center; gap:4px; }
-    .event-title { display:block; margin-top:4px; font-weight:650; font-size:12px; overflow-wrap:anywhere; line-height:1.55; }
-    .event-note { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:10px; margin-top:5px; overflow-wrap:anywhere; }
-    .event-foot { margin-top:7px; font-size:10px; }
-    .day-add { border:1px dashed #d6dfcf; border-radius:7px; padding:10px 8px; background:transparent; color:#61745a; font-size:11px; text-align:center; }
-    .day-add:hover { background:#edf2e6; }
-    .empty { text-align:center; padding:44px 7px 30px; color:#65755e; }
-    .empty svg { width:28px; height:28px; margin:0 auto 13px; stroke-width:1.25; }
-    .empty strong { font-size:12px; display:block; font-weight:500; }
-    .empty p { font-size:10px; line-height:1.8; margin:8px 0 0; }
-    .planner-foot { padding:13px 23px; display:flex; justify-content:space-between; gap:15px; border-top:1px solid var(--line); font-size:11px; color:var(--muted); background:#fff; flex-wrap:wrap; }
-    .page-foot { display:flex; align-items:flex-start; justify-content:space-between; padding:22px 2px 30px; gap:24px; color:var(--muted); font-size:11px; }
-    .page-foot p { margin:0; line-height:1.9; }
-    .text-btn { border:0; background:transparent; font-size:11px; padding:2px; text-decoration:underline; text-underline-offset:3px; color:#5b7056; white-space:nowrap; }
     .notice { border:1px solid #e7d5aa; background:#fffae9; color:#795c20; border-radius:10px; padding:10px 14px; margin-bottom:16px; font-size:12px; }
     [hidden] { display:none !important; }
     dialog { border:1px solid var(--line); border-radius:18px; width:min(530px,calc(100vw - 28px)); padding:0; color:var(--ink); max-height:calc(100dvh - 40px); box-shadow:0 24px 90px #17382133; }
@@ -113,135 +44,317 @@
     .row { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
     .hint { font-size:11px; color:var(--muted); margin:6px 0 0; }
     .form-error { padding:9px 11px; margin-top:12px; background:#fff0eb; color:#a1432e; border-radius:7px; font-size:12px; }
-    .overlap { padding:9px 11px; margin-top:12px; background:#fff9e6; color:#826224; border-radius:7px; font-size:11px; }
     details { margin-top:17px; font-size:12px; color:var(--muted); }
     summary { cursor:pointer; }
-    .copy-days { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
-    .copy-days label { display:flex; align-items:center; gap:3px; font-size:12px; }
     .dialog-footer { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:16px 24px; background:#f7f9f3; border-top:1px solid var(--line); border-radius:0 0 18px 18px; }
     .dialog-footer .actions { margin-left:auto; }
     .toast { position:fixed; bottom:25px; left:50%; transform:translateX(-50%); background:#283f31; color:white; padding:12px 20px; border-radius:10px; box-shadow:0 7px 25px #1738212a; z-index:5; font-size:13px; max-width:calc(100vw - 30px); text-align:center; }
-    @media(min-width:1450px) { .board { grid-template-columns:repeat(7,minmax(170px,1fr)); } .event { padding:11px 11px; } .event-title { font-size:13px; } }
-    @media(max-width:1050px) { .shell { padding:0 24px; } .hero-aside { display:none; } .brand-sub { display:none; } .stat { padding:17px; gap:10px; } .spark { gap:3px; } .spark span { width:7px; } .stat-value { font-size:27px; } }
-    @media(max-width:720px) { .shell { padding:0 16px; } .topbar { height:auto; min-height:76px; padding:14px 0; align-items:flex-start; } .top-actions { gap:6px; flex-wrap:wrap; justify-content:flex-end; } .top-actions .status { width:100%; justify-content:flex-end; order:2; font-size:10px; } .top-actions .btn { min-height:30px; font-size:11px; padding:5px 8px; } .brand { font-size:15px; gap:8px; margin-top:3px; white-space:nowrap; } .brand-mark { width:30px; height:30px; border-radius:9px; } .hero { padding:27px 0 23px; } h1 { font-size:27px; letter-spacing:-.8px; } .hero p { font-size:12px; line-height:1.8; } .stats { gap:8px; margin-bottom:18px; } .stat { padding:12px 9px; min-height:115px; } .stat-label { gap:5px; font-size:11px; } .stat-icon { width:22px; height:22px; font-size:16px; } .stat-icon svg { width:15px; } .stat-value { font-size:23px; margin-top:11px; } .stat-value small { font-size:10px; margin:0 1px; } .stat-note { font-size:9px; } .spark { display:none; } .planner-head { padding:17px 13px; align-items:flex-start; flex-wrap:wrap; gap:13px; } .week-info h2 { font-size:16px; } .week-info { margin-right:3px; } .week-nav { gap:3px; } .week-nav .btn { font-size:11px; padding:5px 8px; min-height:32px; } .week-nav .btn.icon { width:30px; } .planner-head>.actions { width:100%; justify-content:space-between; } .planner-head>.actions .btn { font-size:11px; min-height:34px; } .toolbar { padding:0 12px 13px; gap:12px; } .filters { gap:1px; } .filter { padding:6px 8px; font-size:11px; } .filter-dot { margin-right:4px; } .toggle { font-size:11px; } .board { grid-template-columns:repeat(7,185px); min-width:1295px; } .day-list { min-height:500px; } .event-title { font-size:13px; } .event-time,.event-note { font-size:11px; } .planner-foot { padding:12px; font-size:10px; } .page-foot { flex-direction:column; gap:10px; padding:17px 0 24px; font-size:10px; } .dialog-head { padding:19px 18px 12px; } .form-body { padding:0 18px 18px; } .dialog-footer { padding:14px 18px; } .row { gap:10px; } }
-    @media(prefers-reduced-motion:reduce) { * { transition:none !important; scroll-behavior:auto !important; } }
-    @media print { body { background:white; } .shell { max-width:none; padding:0; } .topbar,.hero-aside,.top-actions,.actions,.toolbar,.day-add,.page-foot,.toast,.week-nav>button { display:none !important; } .hero { padding:15px 0; } .stats { margin-bottom:15px; } .board-scroll { overflow:visible; } .board { min-width:0; grid-template-columns:repeat(7,1fr); } .day-list { padding:5px; gap:5px; } .event { break-inside:avoid; padding:6px; -webkit-print-color-adjust:exact; print-color-adjust:exact; } .event-title { font-size:10px; } .event-time,.event-note { font-size:8px; } .planner-head { padding:10px; } .day-head { padding:8px; } .day-meta { display:block; } .day-type { display:none; } }
-    /* All days share a continuous time axis. Short tasks keep their true height. */
-    .board-scroll { position:relative; height:min(76vh,900px); min-height:420px; overflow:auto; overscroll-behavior:contain; scroll-behavior:auto; }
-    .board { grid-template-columns:58px repeat(7,minmax(165px,1fr)); min-width:1213px; border-top:0; }
-    .day-head { position:sticky; top:0; z-index:4; height:112px; min-height:112px; background:#fdfefa; padding:12px 9px 8px; }
-    .weekend .day-head { background:#f8f9f5; }
-    .today .day-head { background:#f5f9f1; }
-    .day-list { display:block; position:relative; height:2880px; min-height:0; padding:0; background-image:linear-gradient(to bottom,#dfe6d7 1px,transparent 1px),linear-gradient(to bottom,#ebeee7 1px,transparent 1px); background-size:100% 120px,100% 30px; }
-    .day-add { display:block; width:100%; padding:3px 5px; margin-top:7px; font-size:10px; border-style:solid; }
-    .day-meta { margin-top:5px; }
-    .time-axis { position:sticky; left:0; z-index:5; background:#f8faf4; border-right:1px solid var(--line); }
-    .time-axis-head { position:sticky; top:0; z-index:6; height:112px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; background:#eef2e8; border-bottom:1px solid var(--line); font-size:11px; color:var(--muted); }
-    .time-axis-head small { font-size:9px; }
-    .time-axis-list { height:2880px; position:relative; }
-    .time-tick { position:absolute; right:7px; font-size:10px; font-variant-numeric:tabular-nums; transform:translateY(3px); color:#5f6d62; }
-    .time-tick:first-child { transform:none; }
-    .time-tick:last-child { transform:translateY(-100%); }
-    .day-list .event { position:absolute; display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; min-height:0; padding:3px 5px; border-radius:5px; overflow:hidden; cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; transition:box-shadow .14s; }
-    .day-list .event:hover { transform:none; box-shadow:0 2px 8px #20322624; z-index:2; }
-    .day-list .event-time { font-size:9px; line-height:13px; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex-shrink:0; }
-    .day-list .event-title { font-size:11px; line-height:16px; margin-top:1px; flex-shrink:0; }
-    .day-list .event-note { margin-top:4px; font-size:10px; }
-    .day-list .event-foot { font-size:9px; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex-shrink:0; }
-    .event.compact .event-foot,.event.brief .event-note { display:none; }
-    .event.compact .event-note { -webkit-line-clamp:1; line-height:14px; flex-shrink:0; }
-    .event.compact.has-notes:not(.brief) .event-title { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .day-list .event.tiny { padding:0 4px; display:flex; flex-direction:row; align-items:center; }
-    .event.tiny .event-time,.event.tiny .event-note,.event.tiny .event-foot { display:none; }
-    .event.tiny .event-title { font-size:10px; line-height:14px; margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .event.press-pending { box-shadow:inset 0 0 0 2px #315c4366; }
-    .event.is-dragging { opacity:.25; pointer-events:none; }
-    .day-list .empty { position:absolute; top:990px; width:100%; padding:20px 9px; pointer-events:none; background:#f8faf4e8; }
-    .drag-preview { position:absolute; z-index:3; pointer-events:none; border:2px dashed var(--event-color); border-radius:5px; background:var(--event-bg); color:var(--event-ink); opacity:.92; overflow:hidden; padding:3px 5px; font-size:11px; font-weight:650; box-shadow:0 3px 12px #20322622; }
-    .drag-label { position:fixed; z-index:20; pointer-events:none; max-width:280px; border-radius:9px; padding:9px 13px; background:#263f2e; color:white; box-shadow:0 5px 20px #17382133; font-size:12px; line-height:1.65; }
-    .drag-label.invalid { background:#79412f; }
-    body.dragging,body.dragging * { cursor:grabbing !important; user-select:none !important; }
-    .drag-instructions { padding:9px 23px; border-top:1px solid var(--line); background:#f8faf4; color:var(--muted); font-size:11px; }
-    .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-    .context-menu { position:fixed; z-index:25; width:245px; max-width:calc(100vw - 16px); padding:7px; border:1px solid #d9e2d2; border-radius:12px; background:#fff; box-shadow:0 10px 35px #233d302b; }
-    .context-time { padding:5px 8px 8px; color:var(--muted); font-size:11px; border-bottom:1px solid var(--line); margin-bottom:5px; }
-    .context-action { display:flex; align-items:center; gap:9px; width:100%; padding:9px 10px; border:0; border-radius:7px; background:transparent; color:var(--ink); text-align:left; font-size:13px; }
-    .context-action:hover:not(:disabled),.context-action:focus-visible { background:#edf3e7; }
-    .context-action:disabled { opacity:1; color:#75816f; }
-    .context-action svg { width:16px; height:16px; }
-    .context-hint { margin:5px 8px 3px; color:var(--muted); font-size:11px; line-height:1.7; overflow-wrap:anywhere; }
-    .view-toggles { display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
-    .fold-summary { padding:8px 23px; border-top:1px solid var(--line); color:#52684b; background:#eef4e8; font-size:11px; }
-    .folded .day-list { background-image:none; }
-    .timeline-segment { position:absolute; left:0; width:100%; border-top:1px solid #dfe6d7; background-image:linear-gradient(to bottom,#dfe6d7 1px,transparent 1px),linear-gradient(to bottom,#ebeee7 1px,transparent 1px); background-size:100% 120px,100% 30px; pointer-events:none; }
-    .fold-gap { position:absolute; left:0; width:100%; height:24px; display:flex; align-items:center; justify-content:center; border-top:1px dashed #bdcdb2; border-bottom:1px dashed #bdcdb2; background:#ecf1e6; color:#596d4e; font-size:10px; pointer-events:none; }
-    .axis-fold { font-size:15px; letter-spacing:2px; }
-    .folded .day-list .event { z-index:1; }
-    .folded .day-list .event:hover { z-index:2; }
-    @media(max-width:720px) { .view-toggles { gap:10px; } .fold-summary { padding:8px 12px; font-size:10px; } }
-    @media(max-width:720px) { .board { grid-template-columns:48px repeat(7,185px); min-width:1343px; } .board-scroll { height:70vh; min-height:400px; } .day-head { padding-left:8px; padding-right:8px; } .drag-instructions { padding:9px 12px; font-size:10px; } .day-list .event-title { font-size:12px; } }
-    @media print { .board-scroll { height:auto; min-height:0; overflow:visible; } .board { min-width:0; grid-template-columns:repeat(7,1fr); } .time-axis,.drag-instructions,.drag-label,.context-menu,.timeline-segment,.fold-gap { display:none !important; } .day-head { position:static; height:auto; min-height:70px; } .day-list { height:auto !important; background:none; display:flex; flex-direction:column; padding:5px; gap:5px; } .day-list .event { position:static; width:auto !important; height:auto !important; min-height:35px; padding:5px; } .event.tiny .event-time { display:block; } .day-list .event.tiny { display:block; } .day-list .empty { position:static; } }
-    .filters { flex-wrap:wrap; }
-    .stat { min-width:0; }
-    .stat-icon { background:var(--stat-bg); color:var(--stat-ink); }
-    .spark span { background:var(--stat-color); }
-    .selection-bar { display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:10px 23px; background:#eef3ed; border-top:1px solid var(--line); }
-    .selection-bar[hidden] { display:none; }
-    .day-list .event.is-selected { outline:2px solid #315c43; outline-offset:-2px; box-shadow:inset 0 0 0 4px #ffffffa0; }
-    .selection-box { position:fixed; z-index:80; pointer-events:none; border:1px solid #315c43; background:#315c4324; }
-    body.selecting { user-select:none; cursor:crosshair; }
-    .migration-note { color:var(--muted); font-size:12px; margin:0 0 12px; }
-    @media(max-width:720px) { .stats { grid-template-columns:repeat(2,minmax(0,1fr)); } .stat { padding:14px 12px; gap:7px; } .spark { gap:2px; } .spark span { width:5px; } .selection-bar { padding:10px 12px; } }
-    @media print { .selection-bar,.selection-box { display:none !important; } }
+    #daily-columns.weekly { display:block; }
+    #daily .goal-head,#daily .goal-progress,#weekly-controls { display:flex; align-items:center; gap:10px; }
+    #daily .goal-name { flex:1; padding:0; text-align:left; font-weight:600; font-size:1rem; overflow-wrap:anywhere; min-width:0; }
+    #daily .goal-edit { color:var(--muted); padding:6px 0; font-size:.88rem; }
+    #category-list { max-height:min(52dvh,490px); overflow:auto; padding:4px; }
+    .category-row { display:flex; align-items:center; gap:10px; padding:6px 0; }
+    .category-color { width:36px; height:36px; padding:2px; background:white; border:1px solid var(--line); border-radius:8px; cursor:pointer; }
+    .category-name { min-width:0; flex:1; padding:8px; border-radius:8px; border:1px solid var(--line); }
+    .deleted .category-name { text-decoration:line-through; }
+    .category-controls { display:flex; align-items:center; gap:8px; }
+    .category-controls select { min-width:0; flex:1; }
+    .goal-duration { display:block; color:var(--muted); font-weight:400; font-size:.85rem; }
+    #daily .task-line .task-badge { max-width:40%; overflow-wrap:anywhere; }
+    .goal-progress { justify-content:space-between; margin-top:10px; }
+    .goal-count { font-variant-numeric:tabular-nums; white-space:nowrap; font-size:.95rem; color:var(--muted); }
+    .circles { display:flex; gap:6px; flex-wrap:wrap; }
+    #daily .circle { display:grid; place-items:center; appearance:none; line-height:1; width:27px; height:27px; border-radius:50%; padding:0; color:white; box-shadow:inset 0 0 0 1.5px #b6c4bf; font-weight:700; }
+    #daily .circle[aria-pressed=true] { background:var(--accent); box-shadow:none; }
+    #daily .circle:hover { outline:2px solid #9fbfb2; }
+    #daily .complete .goal-name,#done-list .task-name,#done-list .task-name small { color:#797e83; text-decoration:line-through; }
+    #daily .complete .task-badge,#done-list .task-badge,#daily #done-list .task-star { color:#74797d !important; background:#eff0f1 !important; }
+    #daily #new-goal { background:var(--accent); color:white; }
+    #goal-panel:not(.expanded) #weekly-controls { width:100%; }
+    #goal-panel:not(.expanded) #new-goal { width:100%; }
+    #goal-panel p { color:var(--muted); font-size:.88rem; }
+    @media(max-width:720px){
+      .top-actions { flex-wrap:wrap; }
+      .shell { padding:0 12px; }
+      .row { grid-template-columns:1fr; }
+      .dialog-footer { flex-wrap:wrap; }
+      .toast { bottom:96px; }
+    }
+    #daily { max-width:1140px; margin:0 auto; padding:4px 0 32px; font-size:1rem; --accent:#286554; }
+    .daily-bar,.daily-heading,.daily-nav,.daily-options,.date-strip,#quick-add,.task-line { display:flex; align-items:center; gap:10px; }
+    .daily-bar,.daily-heading { justify-content:space-between; flex-wrap:wrap; }
+    #plan-switch { display:inline-flex; background:#e7eaea; padding:4px; border-radius:12px; }
+    #plan-switch button,.date-strip button,#daily :where(button:not(.btn)) { border:0; background:transparent; padding:8px 12px; border-radius:9px; font-size:.95rem; }
+    #plan-switch button[aria-pressed=true],#daily #plan-switch button[aria-pressed=true] { background:white; color:#205646; font-weight:650; box-shadow:0 1px 4px #2435451a; }
+    #daily .btn,#daily .status { font-size:.92rem; }
+    #daily .btn { min-height:36px; padding:7px 12px; }
+    #daily :where(button:not(:disabled,.circle,.primary)):hover { background:#eaf2ed; }
+    .daily-heading { margin:26px 0 14px; }
+    #daily h2 { font-size:1.65rem; letter-spacing:-.03em; margin:0; }
+    #daily h3 { font-size:1.15rem; margin:0; }
+    .daily-nav { flex-wrap:wrap; gap:6px; }
+    #daily-date { min-width:0; border:1px solid var(--line); padding:6px; border-radius:9px; background:white; color:inherit; font-size:.92rem; }
+    .daily-columns { display:grid; grid-template-columns:minmax(0,1.9fr) minmax(285px,1fr); gap:20px; }
+    .daily-panel,.date-strip { background:#fff; border:1px solid var(--line); border-radius:16px; padding:22px; min-width:0; }
+    .date-strip { padding:8px; margin-bottom:20px; }
+    #daily-week { display:grid; grid-template-columns:repeat(7,1fr); flex:1; gap:4px; }
+    #daily-week button { display:grid; place-items:center; gap:2px; }
+    #daily-week small { font-size:.82rem; }
+    #daily-week strong { font-size:1.12rem; }
+    #daily #daily-week [aria-pressed=true],#daily #quick-submit { color:white; background:var(--accent); }
+    #daily #daily-week [aria-current=date] strong { text-decoration:underline; text-underline-offset:4px; }
+    #daily .date-strip>button { font-size:1.55rem; }
+    #quick-add { border:1px solid #cedbd6; border-radius:12px; padding:6px; margin-top:18px; gap:2px; background:#f8fbf9; }
+    #quick-add:focus-within { border-color:var(--accent); }
+    #quick-title { min-width:0; flex:1; border:0; background:transparent; padding:6px; color:inherit; }
+    #quick-title:focus-visible { outline:none; }
+    #quick-add:focus-within { box-shadow:0 0 0 2px #28655440; }
+    #daily #daily-details { font-size:.86rem; color:var(--accent); padding:6px; }
+    #daily input[type=checkbox] { width:17px; height:17px; margin:0; accent-color:var(--accent); vertical-align:middle; flex:none; }
+    #daily .task-badge { display:inline-block; border-radius:6px; padding:2px 8px; font-size:.8rem; font-weight:600; }
+    #daily h4 { margin:22px 0 2px; font-size:.94rem; }
+    .task-line { padding:10px 0; border-bottom:1px solid var(--line); }
+    #task-list .task-line:has(.task-star[aria-pressed=true]) {
+      background:#fff0f0;
+      border-radius:10px;
+      border-bottom-color:transparent;
+      margin:6px -6px;
+      padding-inline:6px;
+    }
+    #daily .task-name { flex:1; min-width:0; text-align:left; padding:3px; font-size:1rem; overflow-wrap:anywhere; }
+    .task-name small { display:block; color:var(--muted); font-size:.86rem; white-space:pre-wrap; }
+    #daily .task-star { padding:5px; font-size:1.35rem; color:var(--muted); }
+    #daily .task-star[aria-pressed=true] { color:#a36400; }
+    #daily .daily-empty { text-align:center; padding:32px 8px; color:var(--muted); font-size:.95rem; }
+    #done-group { font-size:.95rem; }
+
+    @media(max-width:900px) {
+      .daily-columns { grid-template-columns:1fr; gap:14px; }
+      .daily-panel { padding:16px; }
+      #daily .date-strip button { padding:6px 2px; }
+      .date-strip,#daily-week { gap:2px; }
+      .date-strip { padding:5px; }
+      #daily .top-actions { justify-content:flex-start; }
+      #daily .status { width:100%; }
+      #daily .btn { padding:6px 8px; }
+      #daily-week small { font-size:.76rem; }
+
+      #daily .daily-heading { margin-top:16px; }
+      #task-dialog .dialog-footer { flex-wrap:wrap; padding:12px; }
+    }
+    [data-tier=iron] { --tone:#39434b; --edge:#85929b; --tier:linear-gradient(125deg,#bec5ca,#a8b2ba); }
+    [data-tier=silver] { --tone:#344c68; --edge:#829bb9; --tier:linear-gradient(125deg,#e0e9f5,#bccde3); }
+    [data-tier=gold] { --tone:#694c0b; --edge:#b78f25; --tier:linear-gradient(125deg,#f5df8b,#e7c355); }
+    [data-tier=diamond] { --tone:#18566b; --edge:#4f9eb7; --tier:linear-gradient(145deg,#b3e7ed,#8ed0e2 55%,#b6bbed); }
+    [data-tier=prismatic] { --tone:#35436d; --edge:#b4bee3; --tier:linear-gradient(145deg,#ffffffa6,transparent 38%,#ffffff80 49%,transparent 61%),linear-gradient(128deg,#effcff,#dcf5fa 23%,#e4ecff 48%,#e9e1f8 73%,#f5efff); }
+    #goal-list { display:grid; gap:10px; }
+    .goal-row { min-width:0; display:grid; gap:6px; align-items:center; }
+    #daily .goal-row>.task-badge { justify-self:start; max-width:100%; overflow-wrap:anywhere; }
+    .rank { min-width:0; background:var(--tier); color:var(--tone); border:1px solid var(--edge); border-left:4px solid var(--tone); border-radius:15px; padding:12px 14px; }
+    .medal { display:inline-flex; align-items:center; gap:4px; font-size:.8rem; white-space:nowrap; }
+    #daily .rank :is(.goal-edit,.goal-count,.goal-duration) { color:inherit; }
+    #daily .rank .circle[aria-pressed=false] { background:#ffffffbd; box-shadow:inset 0 0 0 1.5px #26372e66; }
+    #daily .rank .circle:hover { outline-color:var(--tone); }
+    .goal-count { font-weight:600; }
+    .time-cell,.stat-total { font-size:.9rem; font-variant-numeric:tabular-nums; text-align:right; word-break:keep-all; overflow-wrap:anywhere; }
+    .time-cell { margin-top:6px; }
+    .category-total { display:block; font-size:.8rem; font-weight:600; }
+    .stat-total { padding:12px 14px 0; border-top:1px solid var(--line); font-weight:650; }
+    .stat-total small { display:block; font-weight:400; color:var(--muted); }
+    #goal-panel:not(.expanded) :is(.time-cell,#time-caption) { display:none; }
+    @media(min-width:901px) {
+      .expanded #goal-list { grid-template-columns:fit-content(14%) minmax(0,1fr); gap:10px; }
+      .expanded .goal-row { grid-column:1/-1; grid-template-columns:subgrid; gap:10px; }
+      .expanded .rank { display:grid; align-items:center; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(170px,28%); gap:16px; }
+      .expanded .goal-progress,.expanded .time-cell { margin:0; }
+      .expanded :is(.stat-total,.daily-empty) { grid-column:1/-1; }
+    }
+    #daily-columns.collapsed { display:block; }
+    #daily-controls h3 { margin-right:auto; }
+    #pick-goal summary { cursor:pointer; color:var(--accent); font-size:.93rem; width:fit-content; }
+    #goal-choices { padding:6px 0; }
+    #daily button.choice { display:flex; align-items:center; gap:10px; width:100%; text-align:left; border-bottom:1px solid var(--line); border-radius:0; }
+    .choice-title { flex:1; min-width:0; overflow-wrap:anywhere; }
+    .choice .task-badge { max-width:35%; overflow-wrap:anywhere; }
+    .choice>:last-child { white-space:nowrap; color:var(--accent); }
+    @media(max-width:900px) {
+      #daily-columns:not(.weekly) #goal-panel { grid-row:1; }
+      #daily-controls { gap:5px; }
+      #daily #daily-controls .btn { font-size:.85rem; }
+    }
+    @media(max-width:600px) {
+      #daily>.daily-bar { display:grid; grid-template-columns:1fr auto auto; gap:6px; }
+      #daily .top-actions { display:contents; }
+      #daily .status { grid-row:2; grid-column:1/-1; font-size:.8rem; overflow-wrap:anywhere; }
+      #plan-switch { justify-self:start; padding:3px; }
+      #daily #plan-switch button,#daily .top-actions .btn { padding:6px; font-size:.85rem; }
+      #daily .btn,#daily #plan-switch button,#daily-date,#daily .goal-edit { min-height:40px; }
+      #daily .daily-heading { margin:12px 0; gap:6px; }
+      #daily h2 { font-size:1.2rem; }
+      #daily h3 { font-size:1rem; }
+      .daily-nav { flex:1 0 auto; }
+      .daily-nav>* { flex:auto; }
+      #daily-week { min-width:0; grid-template-columns:repeat(7,minmax(0,1fr)); }
+      #daily .date-strip>button { min-width:24px; min-height:44px; }
+      .date-strip { margin-bottom:12px; }
+      .daily-panel { padding:12px; }
+      #quick-add,#pick-goal { margin-top:10px; }
+      #pick-goal summary { padding:10px 0; }
+      #daily button.choice { gap:6px; padding:10px 0; font-size:.9rem; }
+      #daily input[type=checkbox] { width:24px; height:24px; }
+      .task-line { gap:6px; }
+      .rank { padding:8px 10px; }
+      #daily .goal-head,#daily .goal-progress { gap:6px; }
+      #daily .goal-edit { min-width:40px; }
+      #daily .circle { width:32px; height:32px; flex:none; touch-action:manipulation; }
+      .goal-count { font-size:.88rem; }
+      .time-cell,.stat-total { word-break:normal; }
+      #daily-date,#quick-title,dialog :is(input,select,textarea) { font-size:max(16px,1rem); }
+      dialog[open] { margin:auto; max-height:calc(100dvh - 24px - env(safe-area-inset-bottom)); }
+      dialog form { display:flex; flex-direction:column; max-height:inherit; }
+      .dialog-head,.dialog-footer { flex:none; padding:12px; }
+      .dialog-head p,.field label { font-size:.85rem; }
+      .form-body { overflow-y:auto; overscroll-behavior:contain; padding:0 12px 12px; }
+      .row { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+      .field { min-width:0; margin-top:8px; }
+      .field input:not([type=checkbox]),.field select { min-width:0; min-height:44px; padding:7px; }
+      .field select { height:44px; }
+      dialog .btn.icon { width:44px; min-height:44px; }
+      #category-list { max-height:none; overflow:visible; }
+      .category-row { gap:6px; }
+      .category-color { width:42px; height:42px; }
+      dialog .btn { padding:8px 10px; min-height:44px; }
+    }
+    @media(max-width:359px) {
+      #daily #plan-switch button,#daily .top-actions .btn { padding:4px; font-size:.78rem; }
+      #quick-add { flex-wrap:wrap; justify-content:flex-end; }
+      #quick-title { flex-basis:100%; }
+      #task-form .row { grid-template-columns:1fr; }
+    }
   </style>
 </head>
 <body>
   <div class="shell">
-    <header class="topbar">
-      <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4m8-4v4M4 10h16m-11 4h2m2 0h2m-6 3h2"/></svg></span>一周计划<span class="brand-sub">A LITTLE, EVERY DAY</span></div>
-      <div class="top-actions"><span id="save-status" class="status" role="status">保存在当前浏览器</span><button class="btn ghost" id="export-btn" type="button">导出备份</button><button class="btn ghost" id="import-btn" type="button">导入</button><input id="import-file" type="file" accept="application/json,.json" hidden></div>
-    </header>
     <main>
-      <section class="hero" aria-labelledby="page-title"><div><div class="eyebrow">YOUR WEEK, YOUR PACE</div><h1 id="page-title">给重要的事，留出时间。</h1><p>日语教材与 jp、英语陪练与健身。每天一点进展，也留一点空白。</p></div><div class="hero-aside"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 4c-8-1-15 3-15 9a6 6 0 0 0 6 6c6 0 10-7 9-15Z"/><path d="m4 21 11-11M8 17v-5m0 5h5"/></svg><div><strong>每周重复，按自己的节奏调整</strong><span>语言学习与训练，交替安排轻重</span></div></div></section>
       <div id="storage-notice" class="notice" role="alert" hidden></div>
-      <p class="migration-note" id="migration-note" hidden>原来各周的记录已保留在导出备份中；当前计划每周重复。</p>
-      <section class="stats" aria-label="每周分类投入" id="stats"></section>
-      <section class="planner" aria-label="可编辑周计划">
-        <div class="planner-head"><div class="week-nav"><div class="week-info"><h2 id="week-title"></h2><p id="week-subtitle"></p></div><button class="btn icon" id="prev-week" type="button" aria-label="上一周">‹</button><button class="btn icon" id="next-week" type="button" aria-label="下一周">›</button><button class="btn" id="this-week" type="button">本周</button></div><div class="actions"><button class="btn ghost" id="undo-btn" type="button" title="撤销上一步（Ctrl+Z / ⌘Z）" disabled>撤销</button><button class="btn primary" id="add-event" type="button"><span aria-hidden="true">＋</span>添加安排</button></div></div>
-        <div class="toolbar"><div class="filters" id="category-filters" role="group" aria-label="筛选计划分类"></div><div class="view-toggles"><label class="toggle"><input type="checkbox" id="show-routines">显示工作、通勤与起居</label><label class="toggle"><input type="checkbox" id="fold-routines">折叠工作、起居</label></div></div>
-        <div class="drag-instructions" id="drag-instructions">单击空白时间新增 · 点击任务编辑 · 长按半秒拖动 · Shift 拖动框选，Ctrl / ⌘ 单击多选 · 右键复制粘贴 · Ctrl+Z / ⌘Z 撤销</div>
-        <div class="selection-bar" id="selection-bar" role="group" aria-label="批量操作" hidden><strong id="selection-count" role="status"></strong><button class="btn" id="selection-copy" type="button">复制</button><button class="btn danger" id="selection-delete" type="button">删除</button><button class="btn ghost" id="selection-clear" type="button">取消选择</button><span>长按已选任务可整体移动 · Escape 取消选择</span></div>
-        <div class="fold-summary" id="fold-summary" hidden>整周折叠：10:00–12:00、14:00–18:00、23:30–次日 07:50。原有安排与统计保留；跨时段任务分段显示。</div>
-        <div class="board-scroll" id="board-scroll" tabindex="0" role="region" aria-label="周计划时间轴，可上下及左右滚动" aria-describedby="drag-instructions"><div id="board" class="board"></div></div>
-        <div class="planner-foot"><span>拖动保留原时长 · 松手自动保存 · 可撤销 · 手机直接滑动可滚动日历</span><span id="week-total"></span></div>
+      <section id="daily" aria-label="日程表">
+        <div class="daily-bar">
+          <div id="plan-switch" role="group" aria-label="日程视图">
+            <button id="daily-mode" aria-pressed="true">每日清单</button>
+            <button id="week-mode" aria-pressed="false">每周计划</button>
+          </div>
+          <div class="top-actions"><span id="save-status" class="status" role="status">保存在当前浏览器</span><button class="btn ghost" id="export-btn" type="button">导出备份</button><button class="btn ghost" id="import-btn" type="button">导入</button><input id="import-file" type="file" accept="application/json,.json" hidden></div>
+        </div>
+        <div class="daily-heading" hidden id="weekly-heading">
+          <h2 aria-live="polite"></h2>
+          <div class="daily-nav">
+            <button class="btn" id="prev-week">‹ 上周</button>
+            <button class="btn" id="this-week">本周</button>
+            <button class="btn" id="next-week">下周 ›</button>
+          </div>
+        </div>
+        <div class="daily-heading" data-daily>
+          <h2 id="daily-heading" aria-live="polite"></h2>
+          <div class="daily-nav">
+            <button class="btn" id="today">今天</button><button class="btn" id="tomorrow">明天</button>
+            <input type="date" id="daily-date" aria-label="选择日期" min="1000-01-01" max="9999-12-31">
+          </div>
+        </div>
+        <div class="date-strip" data-daily>
+          <button id="previous-day" aria-label="前一天">‹</button>
+          <div id="daily-week"></div>
+          <button id="next-day" aria-label="后一天">›</button>
+        </div>
+        <div class="daily-columns" id="daily-columns">
+          <section class="daily-panel" data-daily>
+            <div class="daily-bar" id="daily-controls"><h3 style="order:-1">待办事项</h3><button id="expand-week" class="btn" aria-controls="goal-panel">‹ 本周计划</button><button class="btn" id="daily-undo" disabled>撤销</button></div>
+            <form id="quick-add">
+              <input id="quick-title" maxlength="80" aria-label="新待办" placeholder="添加待办…" required>
+              <button type="button" id="daily-details">详细设置</button>
+              <button class="btn" id="quick-submit">＋ 添加</button>
+            </form>
+            <details id="pick-goal"><summary>从每周计划添加</summary><div id="goal-choices"></div></details>
+            <div id="task-list"></div>
+            <details id="done-group" open><summary id="done-label"></summary><div id="done-list"></div></details>
+          </section>
+          <aside class="daily-panel" id="goal-panel">
+            <div class="daily-bar">
+              <h3 id="goal-heading-text">本周计划</h3>
+              <button class="btn" id="collapse-week" aria-controls="goal-panel">收起 ›</button>
+              <div id="weekly-controls"><button class="btn" id="new-goal">＋ 添加计划</button></div>
+            </div>
+            <p>点空圈完成一次，点勾取消一次。<span id="time-caption">右侧为已完成 / 计划时长。</span></p>
+            <div id="goal-list"></div>
+          </aside>
+        </div>
       </section>
-      <footer class="page-foot"><p>起始模板：08:00 起床，10:00–12:00 / 14:00–18:00 工作，23:30 上床，00:00 入睡。<br>所有周共用同一份计划，日期仅供预览。日程保存在当前浏览器，建议定期导出备份。</p><div class="footer-meta"><button type="button" class="text-btn" id="print-btn">打印计划</button><span aria-hidden="true">·</span><button type="button" class="text-btn" id="reset-week">恢复初始安排</button></div></footer>
     </main>
   </div>
-  <dialog id="event-dialog" aria-labelledby="dialog-title">
-    <form id="event-form">
-      <div class="dialog-head"><div><h2 id="dialog-title">添加安排</h2><p id="dialog-subtitle">给这段时间一个具体的小目标。</p></div><button class="btn icon" type="button" id="close-dialog" aria-label="关闭编辑框">×</button></div>
+  <dialog id="goal-dialog" aria-labelledby="goal-heading">
+    <form id="goal-form">
+      <div class="dialog-head"><div><h2 id="goal-heading"></h2><p id="goal-week"></p></div><button class="btn icon" type="button" id="close-goal" aria-label="关闭">×</button></div>
       <div class="form-body">
-        <div class="field"><label for="event-title">安排名称</label><input id="event-title" name="title" maxlength="80" required placeholder="例如：完成一个敌人击退效果" autocomplete="off"></div>
-        <div class="row"><div class="field"><label for="event-day">日期</label><select id="event-day" name="day"></select></div><div class="field"><label for="event-category">分类</label><select id="event-category" name="category"></select></div></div>
-        <div class="row"><div class="field"><label for="event-start">开始时间</label><input type="time" id="event-start" name="start" required step="60" value="19:30"></div><div class="field"><label for="event-end">结束时间</label><input type="time" id="event-end" name="end" required step="60" value="20:30"></div></div>
-        <p class="hint" id="duration-hint">结束时间 00:00 表示当天 24:00；跨夜安排请拆到两天。</p>
-        <div class="field"><label for="event-notes">备注 <span style="font-weight:400;color:var(--muted)">（选填）</span></label><textarea id="event-notes" name="notes" maxlength="1000" placeholder="写下练习内容、训练项目，或这次想完成的一小步。"></textarea></div>
-        <details id="copy-details"><summary>同时复制到本周其他日期</summary><div class="copy-days" id="copy-days"></div><p class="hint">在选中的日期新增一份安排，已有安排保持原样。</p></details>
-        <div id="overlap-warning" class="overlap" role="status" hidden></div><div id="form-error" class="form-error" role="alert" hidden></div>
+        <div class="field">
+          <label for="goal-category">类别</label>
+          <div class="category-controls">
+            <select id="goal-category" required></select>
+            <button type="button" class="btn" id="edit-categories">编辑</button>
+          </div>
+        </div>
+        <div class="field"><label for="goal-title">事项</label><input id="goal-title" required maxlength="80" placeholder="例如，板绘透视练习" autofocus></div>
+        <div class="row">
+          <div class="field"><label for="goal-target">期望学习次数</label><input type="number" id="goal-target" min="1" required></div>
+          <div class="field"><label for="goal-current">当前学习次数</label><input type="number" id="goal-current" min="0" required></div>
+        </div>
+        <div class="field"><label for="goal-minutes">每次学习时间（分钟）</label>
+          <input id="goal-minutes" type="number" min="1" max="1440" placeholder="选填，例如 30">
+        </div>
+        <div id="goal-error" class="form-error" role="alert" hidden></div>
       </div>
-      <div class="dialog-footer"><button class="btn danger" type="button" id="delete-event" hidden>删除安排</button><div class="actions"><button class="btn" type="button" id="cancel-dialog">取消</button><button class="btn primary" type="submit">保存安排</button></div></div>
+      <div class="dialog-footer">
+        <button type="button" id="delete-goal" class="btn danger">删除</button>
+        <div class="actions"><button class="btn primary">保存</button></div>
+      </div>
     </form>
   </dialog>
-  <div id="toast" class="toast" role="status" hidden></div>
-  <div id="drag-label" class="drag-label" aria-hidden="true" hidden></div>
-  <div id="drag-announcement" class="sr-only" role="status" aria-live="polite"></div>
-  <div id="context-menu" class="context-menu" role="menu" aria-label="任务复制与粘贴" aria-describedby="context-time context-hint" tabindex="-1" hidden>
-    <div id="context-time" class="context-time" role="presentation"></div>
-    <button id="context-copy" class="context-action" type="button" role="menuitem" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"/></svg>复制任务</button>
-    <button id="context-paste" class="context-action" type="button" role="menuitem" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M8 12h8m-8 4h6"/></svg>粘贴到此处</button>
-    <p id="context-hint" class="context-hint" role="presentation"></p>
-  </div>
+  <dialog id="category-dialog" aria-labelledby="category-heading">
+    <form id="category-form">
+      <div class="dialog-head"><div><h2 id="category-heading">编辑类别</h2>
+        <p>修改会同步到所有周计划和每日清单。删除类别会保留已有事项。</p></div>
+        <button type="button" class="btn" id="add-category">＋ 新建</button>
+      </div>
+      <div class="form-body">
+        <div id="category-list"></div>
+        <div id="category-error" class="form-error" role="alert" hidden></div>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="btn" id="cancel-category">取消</button>
+        <button class="btn primary">保存类别</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="task-dialog" aria-labelledby="task-heading">
+    <form id="task-form">
+      <div class="dialog-head"><h2 id="task-heading"></h2><button class="btn icon" type="button" id="close-task" aria-label="关闭">×</button></div>
+      <div class="form-body">
+        <div class="field"><label for="task-title">待办名称</label><input id="task-title" required maxlength="80" autofocus></div>
+        <div class="field"><label for="task-category">分类</label><select id="task-category"><option value="">不分类</option></select></div>
+        <div class="row">
+          <div class="field"><label for="task-start">开始时间（选填）</label><input type="time" id="task-start"></div>
+          <div class="field"><label for="task-end">结束时间（选填）</label><input type="time" id="task-end"></div>
+        </div>
+        <div class="field"><label for="task-notes">备注</label><textarea maxlength="1000" id="task-notes"></textarea></div>
+        <label><input type="checkbox" id="task-star"> 标为重点</label>
+        <div class="form-error" role="alert" id="task-error" hidden></div>
+      </div>
+      <div class="dialog-footer">
+        <button class="btn danger" type="button" id="delete-task">删除</button>
+        <div class="actions"><button class="btn" type="button" id="move-task">移到次日</button><button class="btn primary">保存</button></div>
+      </div>
+    </form>
+  </dialog>
+  <div class="toast" id="toast" role="status" hidden></div>
   <script>
     (() => {
       'use strict';
@@ -278,66 +391,563 @@
       const timeText = (min) => `${pad(Math.floor(min/60))}:${pad(min%60)}`;
       const inputTime = (min) => min===1440?'00:00':timeText(min);
       const toMinutes = (s) => { if(!/^\d{2}:\d{2}$/.test(s)) return NaN; const [h,m]=s.split(':').map(Number); return h<24&&m<60?h*60+m:NaN; };
-      const duration = (min) => min>=60 ? `${Math.floor(min/60)} 小时${min%60?' '+min%60+' 分钟':''}` : `${min} 分钟`;
-      const icon = (kind) => kind==='fitness'
-        ? '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 9v6m3-9v12m12-12v12m3-9v6M6 12h12"/></svg>'
-        : '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 7h10c2 0 3 2 4 7s-2 6-5 2H8c-3 4-6 3-5-2s2-7 4-7Z"/><path d="M8 10v5m-2.5-2.5h5m5.5-1.5v.1m2 2v.1"/></svg>';
-      const MINUTE_HEIGHT=2, DRAG_DELAY=450, SNAP_MINUTES=5, FOLD_GAP=24;
-      const FOLDED_RANGES=[[470,600],[720,840],[1080,1410]];
-      let editingId=null, history=[], toastTimer, storageBlocked=false, state;
-      let drag=null, dragFrame=0, suppressClickUntil=0, timelineInitialized=false, lastFolded=false;
-      let copiedTasks=[], contextTarget=null, contextInvoker=null;
-      let selectedIds=new Set(), boxGesture=null, blankGesture=null, selectionFrame=0;
-
-      function defaultEvents() {
-        const events=[];
-        const add=(day,start,end,title,category='routine',notes='')=>events.push({id:uid(),day,start:toMinutes(start),end:end==='24:00'?1440:toMinutes(end),title,category,notes});
-        for(let day=0;day<7;day++) {
-          const training=[0,2,4].includes(day);
-          add(day,'00:00','08:00','睡眠','routine','00:00 入睡，08:00 起床。');
-          add(day,'08:00','08:40','起床 · 洗漱 · 早餐');
-          if(day<5) {
-            add(day,'08:40','09:00','单词复习','japanese','复习旧词，优先巩固容易忘的内容。');
-            add(day,'09:00','09:30','整理 · 出门 · 候车');
-            add(day,'09:30','09:50','学习新单词','japanese','地铁通勤时学习，20 分钟。');
-            add(day,'09:50','10:00','多邻国','japanese','地铁通勤时完成，10 分钟。');
-            add(day,'10:00','12:00','上午工作');
-            add(day,'12:00','12:30','午餐');
-            add(day,'12:30','13:00','午睡 · 自由休息');
-            add(day,'13:00',training?'13:30':'14:00','语法综合练习','japanese',training?'30 分钟，集中完成一组练习。':'60 分钟，学习新内容并做配套练习。');
-            if(training) add(day,'13:30','14:00','休息 · 机动时间');
-            add(day,'14:00','18:00','下午工作');
-            add(day,'18:00','18:30','地铁回家','routine','放空一下，不安排额外学习。');
-            add(day,'18:30','19:00','晚餐');
-            if(training) {
-              add(day,'19:00','19:30','休息 · 换衣 · 去健身房');
-              add(day,'19:30','21:00','力量＋有氧','fitness','90 分钟训练，具体内容按自己的训练计划调整。');
-              add(day,'21:00','21:30','回家 · 洗澡');
-              add(day,'21:30','22:00','推进一个小任务','game','30 分钟：修复一个问题，或完成一个功能的小步骤。');
-              add(day,'22:00','23:00','自由时间');
-            } else {
-              add(day,'19:00','19:30','散步 · 休息');
-              add(day,'19:30','20:30','独立游戏开发','game','留给需要专注的功能实现、设计或调试。');
-              add(day,'20:30','21:00','休息 · 洗澡');
-              add(day,'21:00','21:30','语法巩固与纠错','japanese','30 分钟，复盘午间练习，整理错题。');
-              add(day,'21:30','23:00','自由时间');
+      let history=[],toastTimer,storageBlocked=false,state;
+      const todayKey=()=>dateKey(new Date());
+      const validDate=key=>/^[1-9]\d{3}-\d{2}-\d{2}$/.test(key)&&dateKey(parseDate(key))===key;
+      const weekday=key=>(parseDate(key).getDay()+6)%7;
+      const tasksOn=key=>state.dailyPlans?.[key]??[];
+      const validCategory=key=>typeof key==='string'&&(Object.hasOwn(CATEGORIES,key)||
+        (key.startsWith('custom:')&&key.length<=31&&!!key.slice(7).trim()));
+      const invalidDaily=()=>{throw Error('每日清单的日期或待办内容无效。');};
+      function validateDaily(plans) {
+        if(!plans||typeof plans!=='object'||Array.isArray(plans))invalidDaily();
+        const ids=new Set();
+        const identifier=value=>typeof value==='string'&&value.length>0&&value.length<=200;
+        for(const [key,list] of Object.entries(plans)){
+          if(!validDate(key)||!Array.isArray(list))invalidDaily();
+          const sources=new Set();
+          for(const item of list){
+            if(!item||!identifier(item.id)||ids.has(item.id)||
+              typeof item.title!=='string'||!item.title.trim()||item.title.length>80||
+              typeof item.notes!=='string'||item.notes.length>1000||
+              typeof item.done!=='boolean'||typeof item.starred!=='boolean')invalidDaily();
+            ids.add(item.id);
+            if('category' in item&&!validCategory(item.category))invalidDaily();
+            if('sourceId' in item){
+              if(!identifier(item.sourceId)||sources.has(item.sourceId))invalidDaily();
+              sources.add(item.sourceId);
             }
+            if(('start' in item||'end' in item)&&(!Number.isInteger(item.start)||!Number.isInteger(item.end)||
+              item.start<0||item.end>1440||item.end<=item.start))invalidDaily();
+            if(Object.keys(item).some(field=>!['id','sourceId','category','title','done','starred','start','end','notes'].includes(field)))invalidDaily();
           }
-          add(day,'23:00','23:30','睡前放松 · 准备明天');
-          add(day,'23:30','24:00','上床 · 准备入睡');
         }
-        return events.filter(event=>!CATEGORIES[event.category].retired);
+        return plans;
       }
 
+      let selectedDate=todayKey(), editingTask=null, dailyMode=true;
+      const drafts=new Map();
+      function selectDate(key) {
+        if(!validDate(key)){ $('daily-date').value=selectedDate;return; }
+        if($('quick-title').value)drafts.set(selectedDate,$('quick-title').value);else drafts.delete(selectedDate);
+        selectedDate=key;
+        $('quick-title').value=drafts.get(key)??'';
+        render();
+      }
+      const weekKey=()=>monday(parseDate(selectedDate));
+      const goals=()=>state.weeklyPlans?.[weekKey()]??[];
+      const maxSessions=365;
+      let editingGoal=null;
+      function validateWeekly(plans){
+        const invalid=()=>{throw Error('每周计划的日期、分类或次数无效。');};
+        if(!plans||typeof plans!=='object'||Array.isArray(plans))invalid();
+        for(const [key,items] of Object.entries(plans)){
+          if(!validDate(key)||weekday(key)!==0||!Array.isArray(items))invalid();
+          const ids=new Set();
+          for(const goal of items){
+            if(!goal||typeof goal.id!=='string'||!goal.id||goal.id.length>200||ids.has(goal.id)||
+              !validCategory(goal.category)||
+              ('minutes' in goal&&(!Number.isInteger(goal.minutes)||goal.minutes<1||goal.minutes>1440))||
+              typeof goal.title!=='string'||!goal.title.trim()||goal.title.length>80||
+              !Number.isInteger(goal.target)||goal.target<1||goal.target>maxSessions||
+              !Number.isInteger(goal.current)||goal.current<0||goal.current>goal.target||
+              Object.keys(goal).some(key=>!['id','category','title','target','current','minutes'].includes(key)))invalid();
+            ids.add(goal.id);
+          }
+        }
+        return plans;
+      }
+      function updateGoals(items,message){
+        remember();
+        const weeklyPlans={...state.weeklyPlans};
+        if(items.length)weeklyPlans[weekKey()]=items;
+        else delete weeklyPlans[weekKey()];
+        state={...state,version:4,dailyPlans:state.dailyPlans??{},weeklyPlans};
+        commit(message);
+      }
+      function openGoal(goal){
+        editingGoal=goal;
+        $('goal-heading').textContent=goal?'编辑每周计划':'添加每周计划';
+        $('goal-week').textContent=weekLabel();
+        $('goal-title').value=goal?.title??'';
+        fillCategories($('goal-category'),goal?.category??'');
+        $('goal-minutes').value=goal?.minutes??'';
+        $('goal-target').value=goal?.target??3;
+        $('goal-current').value=goal?.current??0;
+        $('goal-error').hidden=true;
+        $('delete-goal').hidden=!goal;
+        $('goal-dialog').showModal();
+      }
+      function categoryName(key){
+        return state.categoryNames?.[key]??CATEGORIES[key]?.name??key.slice(7);
+      }
+      function categoryKeys(){
+        const keys=new Set([...Object.keys(CATEGORIES),...Object.keys(state.categoryNames??{})]);
+        for(const plans of [state.weeklyPlans,state.dailyPlans]){
+          for(const items of Object.values(plans??{})){
+            for(const item of items)if(item.category)keys.add(item.category);
+          }
+        }
+        return [...keys];
+      }
+      function fillCategories(select,selected){
+        select.replaceChildren();
+        if(select.id==='task-category')select.append(new Option('不分类',''));
+        for(const key of categoryKeys()){
+          const hidden=CATEGORIES[key]?.retired||state.deletedCategories?.includes(key);
+          if(!hidden||key===selected)select.append(new Option(categoryName(key)+(hidden?'（已删除）':''),key));
+        }
+        if(selected||select.id==='task-category')select.value=selected;
+      }
+      function categoryColor(key){
+        return state.categoryColors?.[key]??CATEGORIES[key]?.color??'#286554';
+      }
+      function initCategories(){
+        const list=$('category-list');
+        function appendCategory(key){
+          const row=element('div','category-row');
+          row.dataset.key=key;
+          const color=element('input','category-color');
+          color.type='color';
+          color.value=key?categoryColor(key):'#286554';
+          color.setAttribute('aria-label','类别颜色');
+          const name=element('input','category-name');
+          name.value=key?categoryName(key):'';
+          name.maxLength=24;
+          name.placeholder='输入类别名称';
+          name.setAttribute('aria-label','类别名称');
+          const remove=element('button','btn');
+          remove.type='button';
+          const markDeleted=deleted=>{
+            row.classList.toggle('deleted',deleted);
+            color.disabled=name.disabled=deleted;
+            remove.textContent=deleted?'恢复':'删除';
+            remove.classList.toggle('danger',!deleted);
+          };
+          markDeleted(!!state.deletedCategories?.includes(key));
+          remove.onclick=()=>key?markDeleted(!name.disabled):row.remove();
+          row.append(color,name,remove);
+          list.append(row);
+          if(!key)name.focus();
+        }
+        $('edit-categories').onclick=()=>{
+          list.replaceChildren();
+          for(const key of categoryKeys())if(!CATEGORIES[key]?.retired)appendCategory(key);
+          $('category-error').hidden=true;
+          $('category-dialog').showModal();
+          list.scrollTop=0;
+        };
+        $('add-category').onclick=()=>appendCategory('');
+        $('cancel-category').onclick=()=>$('category-dialog').close();
+        $('category-form').onsubmit=event=>{
+          event.preventDefault();
+          const categoryNames={...state.categoryNames},categoryColors={...state.categoryColors};
+          const deletedCategories=[],active=new Set();
+          let selected=$('goal-category').value;
+          function error(message,input){
+            $('category-error').textContent=message;
+            $('category-error').hidden=false;
+            input?.focus();
+          }
+          for(const row of list.children){
+            let key=row.dataset.key;
+            const input=row.querySelector('.category-name');
+            if(input.disabled){deletedCategories.push(key);continue;}
+            const name=input.value.trim();
+            if(!name||active.has(name))return error(name?'已有同名类别。':'请填写类别名称。',input);
+            active.add(name);
+            if(!key){
+              do{key='custom:'+uid().slice(-20);}while(Object.hasOwn(categoryNames,key)||categoryKeys().includes(key));
+              selected=key;
+            }
+            if(name!==CATEGORIES[key]?.name)categoryNames[key]=name;
+            else delete categoryNames[key];
+            const color=row.querySelector('.category-color').value;
+            if(color!==CATEGORIES[key]?.color.toLowerCase())categoryColors[key]=color;
+            else delete categoryColors[key];
+          }
+          if(!active.size)return error('请至少保留一个类别。');
+          $('category-dialog').close();
+          remember();
+          state={...state,version:4,dailyPlans:state.dailyPlans??{},weeklyPlans:state.weeklyPlans??{},
+            categoryNames,categoryColors,deletedCategories};
+          commit();
+          if(deletedCategories.includes(selected)&&editingGoal?.category!==selected)selected='';
+          fillCategories($('goal-category'),selected);
+        };
+      }
+      function initGoals(){
+        initCategories();
+        $('new-goal').onclick=()=>openGoal(null);
+        $('close-goal').onclick=()=>$('goal-dialog').close();
+        $('delete-goal').onclick=()=>{
+          $('goal-dialog').close();
+          updateGoals(goals().filter(goal=>goal.id!==editingGoal.id),'计划已删除，可撤销');
+        };
+        $('goal-target').max=$('goal-current').max=String(maxSessions);
+        $('goal-form').onsubmit=event=>{
+          event.preventDefault();
+          const goal={
+            id:editingGoal?.id??uid(),category:$('goal-category').value,
+            title:$('goal-title').value.trim(),target:$('goal-target').valueAsNumber,
+            current:$('goal-current').valueAsNumber
+          };
+          if($('goal-minutes').value)goal.minutes=$('goal-minutes').valueAsNumber;
+          if(!goal.title||goal.current>goal.target){
+            $('goal-error').textContent=!goal.title?'请填写事项。':'当前次数不能超过期望次数。';
+            $('goal-error').hidden=false;
+            return;
+          }
+          $('goal-dialog').close();
+          updateGoals(editingGoal?goals().map(item=>item.id===goal.id?goal:item):[...goals(),goal]);
+        };
+        $('prev-week').onclick=()=>selectDate(addDays(selectedDate,-7));
+        $('next-week').onclick=()=>selectDate(addDays(selectedDate,7));
+        $('this-week').onclick=()=>selectDate(todayKey());
+      }
+      function weekLabel(){
+        const start=weekKey(),end=addDays(start,6);
+        const format=key=>key.slice(5).replace('-',' / ');
+        return start.slice(0,4)+' 年 '+format(start)+' – '+
+          (end.slice(0,4)===start.slice(0,4)?'':end.slice(0,4)+' 年 ')+format(end);
+      }
+      function duration(minutes){
+        if(minutes<60)return minutes+'分钟';
+        return Math.floor(minutes/60)+'小时'+(minutes%60?minutes%60+'分钟':'');
+      }
+      function timePair(summary){
+        return summary.planned?duration(summary.spent)+' / '+duration(summary.planned):'未设时长';
+      }
+      function summarize(items){
+        const empty=()=>({current:0,target:0,spent:0,planned:0,missing:0,items:0,lastId:null});
+        const categories=new Map(),total=empty();
+        for(const item of items){
+          if(!categories.has(item.category))categories.set(item.category,empty());
+          for(const summary of [total,categories.get(item.category)]){
+            summary.items++;
+            summary.lastId=item.id;
+            summary.current+=item.current;
+            summary.target+=item.target;
+            summary.spent+=item.current*(item.minutes??0);
+            summary.planned+=item.target*(item.minutes??0);
+            if(!item.minutes)summary.missing++;
+          }
+        }
+        return {categories,total};
+      }
+      const tiers=['iron','silver','gold','diamond','prismatic'];
+      const rankLevel=summary=>Math.floor(4*summary.current/summary.target);
+      function rankMedal(summary){
+        const level=rankLevel(summary);
+        const icon=element('span','medal');
+        icon.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">'+
+          (level>=3?'<path d="M2 9 7 3H17L22 9 12 21Z M2 9H22 M10 3 8 9 12 21 16 9 14 3"/>':
+            '<path d="M8 13 2 5 5 2H19L22 5 16 13 M8 2 12 9 16 2"/><circle cx="12" cy="16" r="5"/><circle cx="12" cy="16" r="1"/>')+'</svg>';
+        icon.append(['黑铁','白银','黄金','钻石','棱彩'][level]);
+        icon.title='类别进度 '+summary.current+' / '+summary.target+' 次';
+        return icon;
+      }
+      function weekTotal(total){
+        const footer=element('div','stat-total','全周合计　'+total.current+' / '+total.target+' 次　'+timePair(total));
+        if(total.missing)footer.append(element('small','',total.missing+' 项未设时长，仅计次数'));
+        return footer;
+      }
+      function renderGoal(goal,summary){
+        const row=element('article','goal-row');
+        const complete=goal.current===goal.target;
+        row.classList.toggle('complete',complete);
+        const head=element('div','goal-head');
+        const title=element('button','goal-name',goal.title);
+        if(goal.minutes)title.append(element('small','goal-duration','每次 '+goal.minutes+' 分钟'));
+        title.onclick=()=>openGoal(goal);
+        const edit=element('button','goal-edit','编辑');
+        edit.setAttribute('aria-label','编辑 '+goal.title);
+        edit.onclick=title.onclick;
+        head.append(title,rankMedal(summary),edit);
+        const progress=element('div','goal-progress');
+        const circles=element('div','circles');
+        circles.setAttribute('role','group');
+        circles.setAttribute('aria-label',goal.title+'，已完成 '+goal.current+' 次，共 '+goal.target+' 次');
+        for(let index=0;index<goal.target;index++){
+          const checked=index<goal.current;
+          const circle=element('button','circle');
+          if(checked)circle.innerHTML='<svg aria-hidden="true" viewBox="0 0 20 20"><path d="M3.5 10.5 L8 15 L16.5 5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+          circle.setAttribute('aria-pressed',String(checked));
+          circle.setAttribute('aria-label',goal.title+' 第 '+(index+1)+' 次，'+(checked?'取消一次':'完成一次'));
+          circle.onclick=()=>{
+            const current=goal.current+(checked?-1:1);
+            const position=goals().indexOf(goal);
+            updateGoals(goals().map(item=>item===goal?{...item,current}:item));
+            $('goal-list').children[position].querySelectorAll('.circle')[index].focus({preventScroll:true});
+          };
+          circles.append(circle);
+        }
+        const count=element('span','goal-count',goal.current+' / '+goal.target+' 次');
+        progress.append(circles,count);
+        const cell=element('div','time-cell');
+        cell.append(element('span','goal-time',goal.minutes?
+          duration(goal.current*goal.minutes)+' / '+duration(goal.target*goal.minutes):'未设时长'));
+        cell.title='已完成 / 计划时长';
+        if(summary.items>1&&summary.lastId===goal.id){
+          cell.append(element('span','category-total','本类合计 '+timePair(summary)));
+        }
+        const card=element('div','rank');
+        card.dataset.tier=tiers[rankLevel(summary)];
+        card.append(head,progress,cell);
+        row.append(badge(goal.category),card);
+        return row;
+      }
+      let weekOpen=false;
+      function toggleWeek(open){
+        weekOpen=open;
+        const collapsed=dailyMode&&!weekOpen;
+        $('daily-columns').classList.toggle('collapsed',collapsed);
+        $('goal-panel').hidden=collapsed;
+        $('expand-week').hidden=!collapsed;
+        $('collapse-week').hidden=!dailyMode;
+      }
+      function renderChoices(){
+        const choices=$('goal-choices');
+        const added=new Set(tasksOn(selectedDate).map(task=>task.sourceId));
+        choices.replaceChildren();
+        for(const goal of goals()){
+          const button=element('button','choice');
+          button.type='button';
+          button.disabled=added.has(goal.id);
+          const title=element('span','choice-title',goal.title);
+          title.append(element('small','goal-duration',goal.current+' / '+goal.target+' 次'+
+            (goal.minutes?' · 每次 '+goal.minutes+' 分钟':'')));
+          button.append(badge(goal.category),title,element('span','',button.disabled?'已添加':'＋ 添加'));
+          button.onclick=()=>saveTask({...newTask(goal.title),category:goal.category,sourceId:goal.id,
+            notes:goal.minutes?'每次 '+goal.minutes+' 分钟':''});
+          choices.append(button);
+        }
+        if(!choices.children.length){
+          const add=element('button','btn','＋ 添加本周计划');
+          add.onclick=()=>openGoal(null);
+          choices.append(add);
+        }
+      }
+      function render(){
+        $('daily-mode').setAttribute('aria-pressed',String(dailyMode));
+        $('week-mode').setAttribute('aria-pressed',String(!dailyMode));
+        for(const node of document.querySelectorAll('[data-daily]'))node.hidden=!dailyMode;
+        $('weekly-heading').hidden=dailyMode;
+        $('weekly-heading').querySelector('h2').textContent=weekLabel();
+        $('goal-heading-text').textContent=dailyMode?'本周计划':'每周计划';
+        $('goal-panel').classList.toggle('expanded',!dailyMode);
+        $('daily-columns').classList.toggle('weekly',!dailyMode);
+        toggleWeek(weekOpen);
+        (dailyMode?$('daily-controls'):$('weekly-controls')).prepend($('daily-undo'));
+        $('daily-undo').disabled=!history.length;
+        if(dailyMode)renderDaily();
+        const list=$('goal-list');
+        const summary=summarize(goals());
+        list.replaceChildren(...goals().map(goal=>renderGoal(goal,summary.categories.get(goal.category))));
+        if(!dailyMode&&summary.total.items)list.append(weekTotal(summary.total));
+        if(!list.children.length)list.append(element('p','daily-empty','这周还没有计划。添加一件想做的事，设定期望次数。'));
+      }
+      function switchMode(daily){dailyMode=daily;render();}
+      function remember(){
+        history.push({state:{...state},selectedDate,dailyMode});
+        if(history.length>20)history.shift();
+      }
+      function keepFormat(previous){
+        const version=Math.max(previous.version,state.version);
+        if(version>=3)previous.dailyPlans??={};
+        if(version>=4)previous.weeklyPlans??={};
+        previous.version=version;
+        return previous;
+      }
+      function undo(){
+        if(!history.length)return;
+        const previous=history.pop();
+        state=keepFormat(previous.state);
+        dailyMode=previous.dailyMode;
+        selectDate(previous.selectedDate);
+        commit('已撤销上一次修改');
+      }
+      // Copy only the changed arrays. Undo can keep the previous daily map by reference.
+      function saveTask(item,destination=selectedDate) {
+        const moving=destination!==selectedDate;
+        if(!validDate(destination))return;
+        const remaining=tasksOn(selectedDate).filter(task=>task.id!==item.id);
+        if(moving&&item.sourceId&&tasksOn(destination).some(task=>task.sourceId===item.sourceId)){
+          $('task-error').textContent='次日已有这项来源相同的待办，原待办已保留。';
+          $('task-error').hidden=false;
+          return;
+        }
+        remember();
+        const dailyPlans={...state.dailyPlans};
+        if(moving){
+          if(remaining.length)dailyPlans[selectedDate]=remaining;else delete dailyPlans[selectedDate];
+          dailyPlans[destination]=[...tasksOn(destination),item];
+        }else{
+          const current=tasksOn(selectedDate);
+          dailyPlans[selectedDate]=current.length===remaining.length?[...current,item]:
+            current.map(task=>task.id===item.id?item:task);
+        }
+        state.version=Math.max(state.version,3);
+        state.dailyPlans=dailyPlans;
+        if($('task-dialog').open)$('task-dialog').close();
+        commit(moving?'已移到 '+destination:undefined);
+      }
+      function newTask(title) { return {id:uid(),title,notes:'',done:false,starred:false}; }
+      function editTask(task) {
+        editingTask=task;
+        $('task-heading').textContent=(task?'编辑待办':'添加待办')+' · '+selectedDate;
+        $('task-title').value=task?.title??$('quick-title').value;
+        fillCategories($('task-category'),task?.category??'');
+        $('task-notes').value=task?.notes??'';
+        $('task-star').checked=task?.starred??false;
+        $('task-start').value=task?.start===undefined?'':inputTime(task.start);
+        $('task-end').value=task?.end===undefined?'':inputTime(task.end);
+        $('task-error').hidden=true;
+        $('delete-task').hidden=!task;
+        $('move-task').hidden=!task||task.done||!validDate(addDays(selectedDate,1));
+        $('task-dialog').showModal();
+      }
+      function submitTask(move) {
+        const title=$('task-title').value.trim(), category=$('task-category').value;
+        const task={...(editingTask??newTask(title)),title,notes:$('task-notes').value,starred:$('task-star').checked};
+        if(category)task.category=category;else delete task.category;
+        const start=$('task-start').value,end=$('task-end').value;
+        delete task.start;delete task.end;
+        if(start||end){ task.start=toMinutes(start);task.end=end==='00:00'?1440:toMinutes(end); }
+        if(!title||((start||end)&&!(task.end>task.start))){
+          $('task-error').textContent=!title?'请填写待办名称。':'请填写完整的起止时间，结束时间须晚于开始时间。';
+          $('task-error').hidden=false;
+          return;
+        }
+        if(!editingTask)$('quick-title').value='';
+        saveTask(task,move?addDays(selectedDate,1):selectedDate);
+      }
+      function badge(key) {
+        const config=CATEGORIES[key]??{short:key.slice(7),name:key.slice(7),bg:'#dcf1eb',ink:'#286554'};
+        const label=element('span','task-badge',state.categoryNames?.[key]??config.short);
+        label.style.background=config.bg;label.style.color=config.ink;label.title=categoryName(key);
+        const color=state.categoryColors?.[key];
+        if(color){
+          label.style.background=color+'26';
+          label.style.color='color-mix(in srgb,'+color+' 48%, #161b22)';
+          label.style.borderLeft='3px solid '+color;
+        }
+        return label;
+      }
+      const taskTime=task=>timeText(task.start)+' – '+timeText(task.end);
+      function taskRow(task) {
+        const row=element('div','task-line'),check=element('input');
+        check.type='checkbox';check.checked=task.done;check.setAttribute('aria-label',task.title);
+        check.onchange=()=>saveTask({...task,done:check.checked});
+        const name=element('button','task-name',task.title);
+        name.onclick=()=>editTask(task);
+        if(task.start!==undefined)name.prepend(element('small','',taskTime(task)));
+        if(task.notes)name.append(element('small','',task.notes));
+        const star=element('button','task-star',task.starred?'★':'☆');
+        star.setAttribute('aria-label','标为重点 '+task.title);
+        star.setAttribute('aria-pressed',String(task.starred));
+        star.onclick=()=>saveTask({...task,starred:!task.starred});
+        row.append(check,name);
+        if(task.category)row.append(badge(task.category));
+        row.append(star);
+        return row;
+      }
+      function renderTasks(tasks) {
+        const list=$('task-list'),done=tasks.filter(task=>task.done);
+        list.replaceChildren();
+        const groups=new Map();
+        for(const task of tasks.filter(task=>!task.done)){
+          const group=task.starred?'重点':task.start!==undefined?'定时安排':task.category?categoryName(task.category):'其他待办';
+          if(!groups.has(group))groups.set(group,[]);
+          groups.get(group).push(task);
+        }
+        for(const group of new Set(['重点','定时安排',...groups.keys()])){
+          if(!groups.has(group))continue;
+          const items=groups.get(group).sort((a,b)=>(a.start??1440)-(b.start??1440));
+          list.append(element('h4','',group),...items.map(taskRow));
+        }
+        if(!groups.size)list.append(element('p','daily-empty',done.length?'没有待办了。':'还没有安排。输入待办后按回车添加。'));
+        $('done-group').hidden=!done.length;
+        $('done-label').textContent='已完成 · '+done.length;
+        $('done-list').replaceChildren(...done.map(taskRow));
+      }
+      function renderDaily() {
+        const today=todayKey(),date=parseDate(selectedDate),first=monday(date);
+        const relative=selectedDate===today?'今天':selectedDate===addDays(today,1)?'明天':DAY_NAMES[weekday(selectedDate)];
+        $('daily-heading').textContent=relative+' · '+(date.getMonth()+1)+'月'+date.getDate()+'日';
+        $('daily-date').value=selectedDate;
+        $('daily-undo').disabled=!history.length;
+        $('daily-week').replaceChildren();
+        DAY_NAMES.forEach((name,index)=>{
+          const key=addDays(first,index),button=element('button');
+          button.append(element('small','',name),element('strong','',String(parseDate(key).getDate())));
+          button.setAttribute('aria-label',key+' '+name);
+          button.setAttribute('aria-pressed',String(key===selectedDate));
+          if(key===today)button.setAttribute('aria-current','date');
+          button.onclick=()=>selectDate(key);
+          $('daily-week').append(button);
+        });
+        renderTasks(tasksOn(selectedDate));
+        renderChoices();
+
+      }
+      // Keep a draft or an open editor attached to its original date at midnight.
+      let displayedToday=todayKey(),dayTimer;
+      function watchDay() {
+        clearTimeout(dayTimer);
+        const now=new Date(), next=new Date(now);
+        next.setHours(24,0,0,0);
+        if(displayedToday!==dateKey(now)){
+          const follow=selectedDate===displayedToday&&!$('goal-dialog').open&&!$('task-dialog').open&&!$('quick-title').value;
+          displayedToday=dateKey(now);
+          if(follow)selectDate(displayedToday);else render();
+        }
+        dayTimer=setTimeout(watchDay,next-now+100);
+      }
+      function initDaily() {
+        watchDay();
+        window.addEventListener('focus',watchDay);
+        $('daily-mode').onclick=()=>switchMode(true);
+        $('week-mode').onclick=()=>switchMode(false);
+        $('today').onclick=()=>selectDate(todayKey());
+        $('tomorrow').onclick=()=>selectDate(addDays(todayKey(),1));
+        $('previous-day').onclick=()=>selectDate(addDays(selectedDate,-1));
+        $('next-day').onclick=()=>selectDate(addDays(selectedDate,1));
+        $('daily-date').onchange=event=>selectDate(event.target.value);
+        initGoals();
+        $('expand-week').onclick=()=>{toggleWeek(true);$('collapse-week').focus();};
+        $('collapse-week').onclick=()=>{toggleWeek(false);$('expand-week').focus();};
+        $('daily-undo').onclick=undo;
+        $('daily-details').onclick=()=>editTask(null);
+        $('close-task').onclick=()=>$('task-dialog').close();
+        $('task-form').onsubmit=event=>{event.preventDefault();submitTask(false);};
+        $('move-task').onclick=()=>submitTask(true);
+        $('delete-task').onclick=()=>{
+          remember();
+          const remaining=tasksOn(selectedDate).filter(task=>task.id!==editingTask.id);
+          state.dailyPlans={...state.dailyPlans};
+          if(remaining.length)state.dailyPlans[selectedDate]=remaining;else delete state.dailyPlans[selectedDate];
+          $('task-dialog').close();
+          commit('待办已删除，可撤销');
+        };
+        $('quick-add').onsubmit=event=>{
+          event.preventDefault();
+          const title=$('quick-title').value.trim();
+          if(!title)return;
+          $('quick-title').value='';
+          saveTask(newTask(title));
+          $('quick-title').focus();
+        };
+      }
       function validateState(raw) {
-        if(!raw||typeof raw!=='object'||![1,2].includes(raw.version)) throw Error('备份格式不正确，请选择本页面导出的 JSON 文件。');
+        if(!raw||typeof raw!=='object'||![1,2,3,4].includes(raw.version)) throw Error('备份格式不正确，请选择本页面导出的 JSON 文件。');
         const validMonday=(key)=>typeof key==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(key)&&dateKey(parseDate(key))===key&&monday(parseDate(key))===key;
         if(!validMonday(raw.activeWeek)) throw Error('备份中的周日期无效。');
         const validateEvents=(list)=>{
           if(!Array.isArray(list)||list.length>2000)throw Error('备份中的日程列表无效（最多 2000 项）。');
           const seen=new Set();
           return list.map(e=>{
-            if(!e||typeof e.id!=='string'||!e.id||e.id.length>100||seen.has(e.id)||!Number.isInteger(e.day)||e.day<0||e.day>6||typeof e.category!=='string'||!Object.hasOwn(CATEGORIES,e.category)||!Number.isInteger(e.start)||!Number.isInteger(e.end)||e.start<0||e.start>=1440||e.end>1440||e.end<=e.start||typeof e.title!=='string'||!e.title.trim()||e.title.length>80||typeof e.notes!=='string'||e.notes.length>1000) throw Error('备份含有不合法的安排，请检查名称、分类或起止时间。');
+            if(!e||typeof e.id!=='string'||!e.id||e.id.length>200||seen.has(e.id)||!Number.isInteger(e.day)||e.day<0||e.day>6||typeof e.category!=='string'||!Object.hasOwn(CATEGORIES,e.category)||!Number.isInteger(e.start)||!Number.isInteger(e.end)||e.start<0||e.start>=1440||e.end>1440||e.end<=e.start||typeof e.title!=='string'||!e.title.trim()||e.title.length>80||typeof e.notes!=='string'||e.notes.length>1000) throw Error('备份含有不合法的安排，请检查名称、分类或起止时间。');
             seen.add(e.id);
             return {id:e.id,day:e.day,start:e.start,end:e.end,title:e.title.trim(),category:e.category,notes:e.notes};
           });
@@ -351,640 +961,77 @@
         };
         const legacyWeeks=raw.version===1?validateWeeks(raw.weeks):raw.legacyWeeks===undefined?undefined:validateWeeks(raw.legacyWeeks);
         if(raw.version===1&&!Object.hasOwn(legacyWeeks,raw.activeWeek))throw Error('备份缺少当前周的安排。');
-        return {version:2,activeWeek:raw.activeWeek,events:raw.version===1?clone(legacyWeeks[raw.activeWeek].events):validateEvents(raw.events),...(legacyWeeks?{legacyWeeks}:{}),view:{filter:['all',...FOCUS_CATEGORIES].includes(raw.view?.filter)?raw.view.filter:'all',showRoutines:raw.view?.showRoutines===true,foldRoutines:raw.view?.foldRoutines===true}};
+        if(raw.version<3&&'dailyPlans' in raw)invalidDaily();
+        if(raw.version<4&&'weeklyPlans' in raw)invalidDaily();
+        const dated=raw.version>=3?{version:raw.version,dailyPlans:validateDaily(raw.dailyPlans)}:{version:2};
+        if(raw.version===4)dated.weeklyPlans=validateWeekly(raw.weeklyPlans);
+        if('categoryNames' in raw){
+          const names=raw.categoryNames;
+          if(raw.version!==4||!names||typeof names!=='object'||Array.isArray(names)||
+            Object.entries(names).some(([key,name])=>!validCategory(key)||typeof name!=='string'||!name.trim()||name.length>24))
+            throw Error('备份中的类别名称无效。');
+          dated.categoryNames=names;
+        }
+        if('categoryColors' in raw){
+          const colors=raw.categoryColors;
+          if(raw.version!==4||!colors||typeof colors!=='object'||Array.isArray(colors)||
+            Object.entries(colors).some(([key,color])=>!validCategory(key)||typeof color!=='string'||!/^#[a-f0-9]{6}$/i.test(color)))
+            throw Error('备份中的类别颜色无效。');
+          dated.categoryColors=colors;
+        }
+        if('deletedCategories' in raw){
+          if(raw.version!==4||!Array.isArray(raw.deletedCategories)||!raw.deletedCategories.every(validCategory))
+            throw Error('备份中的已删除类别无效。');
+          dated.deletedCategories=raw.deletedCategories;
+        }
+        return {...dated,activeWeek:raw.activeWeek,events:raw.version===1?clone(legacyWeeks[raw.activeWeek].events):validateEvents(raw.events),...(legacyWeeks?{legacyWeeks}:{}),view:{filter:['all',...FOCUS_CATEGORIES].includes(raw.view?.filter)?raw.view.filter:'all',showRoutines:raw.view?.showRoutines===true,foldRoutines:raw.view?.foldRoutines===true}};
       }
 
-      function newState() { return {version:2,activeWeek:monday(new Date()),events:defaultEvents(),view:{filter:'all',showRoutines:false,foldRoutines:false}}; }
+      function newState() { return {version:2,activeWeek:monday(new Date()),events:[],view:{filter:'all',showRoutines:false,foldRoutines:false}}; }
+      const savedLabel=typeof remote!=='undefined'&&remote?'正在保存到服务器…':'已自动保存到此浏览器';
       function load() {
-        try { const stored=localStorage.getItem(STORAGE_KEY); state=stored?validateState(JSON.parse(stored)):newState(); }
+        try {
+          const stored=localStorage.getItem(STORAGE_KEY);
+          const raw=stored?JSON.parse(stored):null;
+          state=stored?validateState(raw):newState();
+          if(!stored||raw.version===1)persist();
+          else $('save-status').textContent=savedLabel;
+        }
         catch(error) { state=newState(); storageBlocked=true; showStorageError('无法读取原有记录。已临时展示初始计划，原记录不会被覆盖；你仍可编辑并导出备份。'); }
       }
       function showStorageError(message) { $('save-status').textContent='尚未保存到浏览器'; $('save-status').classList.add('error'); $('storage-notice').textContent=message; $('storage-notice').hidden=false; }
       function persist() {
         if(storageBlocked) { showStorageError('当前处于临时编辑状态，请用「导出备份」保存。成功导入有效备份后会重新尝试浏览器保存。'); return false; }
-        try { localStorage.setItem(STORAGE_KEY,JSON.stringify(state)); $('save-status').textContent='已自动保存到此浏览器'; $('save-status').classList.remove('error'); $('storage-notice').hidden=true; return true; }
+        try { localStorage.setItem(STORAGE_KEY,JSON.stringify(state)); $('save-status').textContent=savedLabel; $('save-status').classList.remove('error'); $('storage-notice').hidden=true; return true; }
         catch(error) { showStorageError('浏览器未能保存，当前修改仍在页面中。关闭前请导出备份，避免丢失。'); return false; }
       }
-      function remember() { history.push({events:clone(events()),legacyWeeks:state.legacyWeeks}); if(history.length>20)history.shift(); }
       function commit(message) { const saved=persist(); render(); if(message)toast(message+(saved?'':'；请导出备份保存')); }
       function toast(message) { clearTimeout(toastTimer); $('toast').textContent=message; $('toast').hidden=false; toastTimer=setTimeout(()=>$('toast').hidden=true,4000); }
-      function events() { return state.events; }
-      function minutesFor(category,day) { return events().filter(e=>e.category===category&&(day===undefined||e.day===day)).reduce((sum,e)=>sum+e.end-e.start,0); }
       function element(tag,className,text) { const node=document.createElement(tag); if(className)node.className=className; if(text!==undefined)node.textContent=text; return node; }
 
-      const FOLD_CANDIDATE_BANDS=[[0,470],[600,720],[840,1080],[1410,1440]];
-      function activeFoldedBands() {
-        if(!state.view.foldRoutines)return [];
-        const focusEvents=events().filter(e=>e.category!=='routine');
-        return FOLD_CANDIDATE_BANDS.filter(([start,end])=>!focusEvents.some(e=>e.start<end&&e.end>start));
-      }
-      function visibleTimelineRanges() {
-        const bands=activeFoldedBands();
-        if(!bands.length)return [[0,1440]];
-        const ranges=[];let cursor=0;
-        for(const [start,end] of bands){if(start>cursor)ranges.push([cursor,start]);cursor=Math.max(cursor,end);}
-        if(cursor<1440)ranges.push([cursor,1440]);
-        return ranges;
-      }
-      function foldSummaryText() {
-        const bands=activeFoldedBands();
-        if(!bands.length)return '当前所有折叠时段均含非工作安排，已全部自动展开。';
-        const labels=[];
-        const hasEarly=bands.some(([s,e])=>s===0&&e===470),hasLate=bands.some(([s,e])=>s===1410&&e===1440);
-        for(const [s,e] of bands){
-          if((s===0&&e===470)||(s===1410&&e===1440))continue;
-          labels.push(`${timeText(s)}–${timeText(e)}`);
-        }
-        if(hasLate&&hasEarly)labels.push('23:30–次日 07:50');
-        else if(hasEarly)labels.push('00:00–07:50');
-        else if(hasLate)labels.push('23:30–24:00');
-        const expanded=bands.length<FOLD_CANDIDATE_BANDS.length?'（含非工作安排的时段已自动展开）':'';
-        return `整周折叠：${labels.join('、')}${expanded}。原有安排与统计保留；跨时段任务分段显示。`;
-      }
-      // One mapping drives rendering, pointer placement and drag offsets.
-      function timelineSegments() {
-        let top=0;
-        return visibleTimelineRanges().map(([start,end],index)=>{
-          const segment={start,end,top,index};top+=(end-start)*MINUTE_HEIGHT+FOLD_GAP;return segment;
-        });
-      }
-      function timelineHeight() { const last=timelineSegments().at(-1);return last.top+(last.end-last.start)*MINUTE_HEIGHT; }
-      function visibleMinute(minute) { return timelineSegments().some(segment=>minute>=segment.start&&minute<segment.end); }
-      function minuteAtY(y) {
-        for(const segment of timelineSegments())if(y>=segment.top&&y<segment.top+(segment.end-segment.start)*MINUTE_HEIGHT)return segment.start+(y-segment.top)/MINUTE_HEIGHT;
-        return null;
-      }
-      function snappedMinuteAtY(y) {
-        const minute=minuteAtY(y);if(minute===null)return null;
-        const snapped=Math.max(0,Math.min(1435,Math.round(minute/SNAP_MINUTES)*SNAP_MINUTES));
-        return visibleMinute(snapped)?snapped:null;
-      }
-      function eventParts(event) {
-        return timelineSegments().map(segment=>{
-          const start=Math.max(event.start,segment.start),end=Math.min(event.end,segment.end);
-          return {id:event.id+':'+segment.index,eventId:event.id,day:event.day,index:segment.index,start,end,top:segment.top+(start-segment.start)*MINUTE_HEIGHT};
-        }).filter(part=>part.end>part.start);
-      }
-      function addFoldGaps(container,axis=false) {
-        const segments=timelineSegments();
-        for(let index=0;index<segments.length-1;index++) {
-          const current=segments[index],next=segments[index+1],gap=element('div','fold-gap'+(axis?' axis-fold':''),axis?'···':`${timeText(current.end)}–${timeText(next.start)} 已折叠`);
-          gap.style.top=(current.top+(current.end-current.start)*MINUTE_HEIGHT)+'px';gap.dataset.start=String(current.end);gap.dataset.end=String(next.start);gap.setAttribute('aria-hidden','true');container.append(gap);
-        }
-      }
-
-      function selectedTasks() { return events().filter(item=>selectedIds.has(item.id)&&isVisible(item)); }
-      function updateSelection() {
-        selectedIds=new Set(selectedTasks().map(item=>item.id));
-        document.querySelectorAll('.event').forEach(card=>{const selected=selectedIds.has(card.dataset.eventId);card.classList.toggle('is-selected',selected);card.setAttribute('aria-pressed',String(selected));});
-        if(!boxGesture){
-          // Keep toolbar geometry steady until an in-flight pointer gesture ends.
-          if(!drag)$('selection-bar').hidden=!selectedIds.size;
-          $('selection-count').textContent=selectedIds.size?`已选择 ${selectedIds.size} 项`:'已取消选择';
-          $('selection-copy').disabled=!selectedIds.size;$('selection-delete').disabled=!selectedIds.size;
-        }
-      }
-      function clearSelection() { cancelMarquee();selectedIds.clear();updateSelection(); }
-      function copyTasks(items) {
-        if(!items.length)return;
-        copiedTasks=clone(items).sort((a,b)=>a.day-b.day||a.start-b.start||a.id.localeCompare(b.id));
-        toast(items.length===1?`已复制「${items[0].title}」，在目标时刻右键粘贴`:`已复制 ${items.length} 项，在目标时刻右键粘贴`);
-      }
-      // Day and clock offsets are independent: never roll a task over midnight.
-      function shiftedTasks(items,anchor,day,start) {
-        return items.map(item=>({...item,day:item.day+day-anchor.day,start:item.start+start-anchor.start,end:item.end+start-anchor.start}));
-      }
-      function shiftUnavailable(items,originals=[]) {
-        if(items.some(item=>item.day<0||item.day>6))return '整体移动会超出周一至周日，请选择其他日期。';
-        if(items.some(item=>item.start<0||item.end>1440))return '整体安排会超出 00:00–24:00，请选择其他时刻。';
-        if(items.some(item=>!visibleMinute(item.start)&&!originals.some(original=>original.id===item.id&&original.day===item.day&&original.start===item.start)))return '任务开始时间落在折叠时段，请选择可见时刻或关闭折叠。';
-        return '';
-      }
-      function marqueePoint(x,y) {
-        const scroller=$('board-scroll'),rect=scroller.getBoundingClientRect();
-        return {x:x-rect.left+scroller.scrollLeft,y:y-rect.top+scroller.scrollTop};
-      }
-      function updateMarquee() {
-        const current=boxGesture;if(!current?.moved)return;
-        const scroller=$('board-scroll'),bounds=scroller.getBoundingClientRect(),point=marqueePoint(current.x,current.y);
-        const left=Math.min(current.origin.x,point.x),right=Math.max(current.origin.x,point.x),top=Math.min(current.origin.y,point.y),bottom=Math.max(current.origin.y,point.y);
-        const viewportLeft=bounds.left-scroller.scrollLeft,viewportTop=bounds.top-scroller.scrollTop;
-        const x=Math.max(bounds.left,left+viewportLeft),y=Math.max(bounds.top+112,top+viewportTop),r=Math.min(bounds.right,right+viewportLeft),b=Math.min(bounds.bottom,bottom+viewportTop);
-        current.box.style.cssText=`left:${x}px;top:${y}px;width:${Math.max(0,r-x)}px;height:${Math.max(0,b-y)}px`;
-        const found=new Set(current.base);
-        document.querySelectorAll('.day-list .event').forEach(card=>{
-          const rect=card.getBoundingClientRect(),cx=rect.left-viewportLeft,cy=rect.top-viewportTop;
-          if(cx<right&&cx+rect.width>left&&cy<bottom&&cy+rect.height>top)found.add(card.dataset.eventId);
-        });
-        selectedIds=found;updateSelection();
-      }
-      function autoScrollSelection() {
-        if(!boxGesture)return;
-        if(boxGesture.moved){
-          const scroller=$('board-scroll'),rect=scroller.getBoundingClientRect();
-          const speed=(p,min,max)=>p<min+24?-10:p>max-24?10:0;
-          scroller.scrollLeft+=speed(boxGesture.x,Math.max(rect.left+58,0),Math.min(rect.right,innerWidth));
-          scroller.scrollTop+=speed(boxGesture.y,Math.max(rect.top+112,0),Math.min(rect.bottom,innerHeight));
-          updateMarquee();
-        }
-        selectionFrame=requestAnimationFrame(autoScrollSelection);
-      }
-      function cancelMarquee(restore=true) {
-        const current=boxGesture;if(!current)return;
-        boxGesture=null;cancelAnimationFrame(selectionFrame);current.box.remove();document.body.classList.remove('selecting');
-        if(restore)selectedIds=current.before;
-        try{$('board-scroll').releasePointerCapture(current.pointerId);}catch(error){}
-        suppressClickUntil=Date.now()+650;updateSelection();
-      }
-      $('board').addEventListener('pointerdown',event=>{
-        if(event.button!==0||!event.isPrimary||$('event-dialog').open)return;
-        // Suppress the release click of a gesture, never a fresh deliberate press.
-        if(!drag&&!boxGesture)suppressClickUntil=0;
-        const list=event.target.closest('.day-list');if(!list)return;
-        const card=event.target.closest('.event');
-        if(event.pointerType==='mouse'&&event.shiftKey){
-          event.preventDefault();event.stopPropagation();finishDrag(false);closeContextMenu();blankGesture=null;
-          const box=element('div','selection-box');document.body.append(box);
-          boxGesture={pointerId:event.pointerId,origin:marqueePoint(event.clientX,event.clientY),originX:event.clientX,originY:event.clientY,x:event.clientX,y:event.clientY,before:new Set(selectedIds),base:event.ctrlKey||event.metaKey?new Set(selectedIds):new Set(),box,moved:false};
-          document.body.classList.add('selecting');$('board-scroll').setPointerCapture(event.pointerId);selectionFrame=requestAnimationFrame(autoScrollSelection);return;
-        }
-        if(event.ctrlKey||event.metaKey||event.altKey||event.shiftKey){
-          event.stopPropagation();
-          if(card&&event.pointerType==='mouse'&&(event.ctrlKey||event.metaKey)&&!event.altKey){
-            event.preventDefault();const id=card.dataset.eventId;if(selectedIds.has(id))selectedIds.delete(id);else selectedIds.add(id);updateSelection();
-          }
-          suppressClickUntil=Date.now()+650;return;
-        }
-        if(!card){const start=snappedMinuteAtY(event.clientY-list.getBoundingClientRect().top);if(start!==null)blankGesture={pointerId:event.pointerId,x:event.clientX,y:event.clientY,day:Number(list.dataset.day),start};}
-      },true);
-      window.addEventListener('pointermove',event=>{
-        if(blankGesture?.pointerId===event.pointerId&&Math.hypot(event.clientX-blankGesture.x,event.clientY-blankGesture.y)>8)blankGesture=null;
-        if(boxGesture?.pointerId!==event.pointerId)return;
-        boxGesture.x=event.clientX;boxGesture.y=event.clientY;
-        boxGesture.moved ||= Math.hypot(event.clientX-boxGesture.originX,event.clientY-boxGesture.originY)>8;
-        event.preventDefault();updateMarquee();
-      },{passive:false});
-      window.addEventListener('pointerup',event=>{
-        if(boxGesture?.pointerId===event.pointerId){event.preventDefault();cancelMarquee(false);return;}
-        const current=blankGesture;blankGesture=null;
-        if(current?.pointerId===event.pointerId&&event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey&&Date.now()>=suppressClickUntil){
-          clearSelection();openEditor(current.day,null,current.start);
-        }
-      });
-      window.addEventListener('pointercancel',()=>{blankGesture=null;cancelMarquee();});
-      window.addEventListener('lostpointercapture',event=>{if(boxGesture?.pointerId===event.pointerId)cancelMarquee();});
-      document.addEventListener('scroll',()=>{blankGesture=null;if(boxGesture)updateMarquee();},{capture:true,passive:true});
-      $('selection-copy').addEventListener('click',()=>copyTasks(selectedTasks()));
-      $('selection-clear').addEventListener('click',clearSelection);
-      $('selection-delete').addEventListener('click',()=>{
-        const items=selectedTasks();if(!items.length)return;
-        remember();const ids=new Set(items.map(item=>item.id));state.events=events().filter(item=>!ids.has(item.id));clearSelection();commit(`已删除 ${items.length} 项，可撤销`);
-      });
-
-      function closeContextMenu(restoreFocus=false) {
-        const invoker=contextInvoker;
-        $('context-menu').hidden=true;contextTarget=null;contextInvoker=null;
-        if(restoreFocus&&invoker?.isConnected)invoker.focus({preventScroll:true});
-      }
-      function pasteUnavailable(target=contextTarget) {
-        if(!copiedTasks.length)return '先在任务卡上右键，选择「复制任务」。';
-        if(!target||target.week!==state.activeWeek)return '请重新选择要粘贴的日期和时间。';
-        if(!visibleMinute(target.start))return '该时刻已折叠，请选择可见时刻或关闭折叠开关。';
-        if(events().length+copiedTasks.length>2000)return '这一周安排过多，请先删除不再需要的事项。';
-        return shiftUnavailable(shiftedTasks(copiedTasks,copiedTasks[0],target.day,target.start));
-      }
-      function openContextMenu(event,list) {
-        event.preventDefault();event.stopPropagation();
-        // A touch long press belongs to dragging, not the desktop context menu.
-        if(event.pointerType==='touch'||drag?.pointerType==='touch'||drag?.phase==='dragging'||drag?.phase==='panning')return;
-        if(drag)finishDrag(false);
-        const card=event.target.closest('.event'),item=card?events().find(e=>e.id===card.dataset.eventId):null;
-        const rect=list.getBoundingClientRect(),keyboard=event.clientX===0&&event.clientY===0;
-        let start=keyboard&&item?Number(card.dataset.start):snappedMinuteAtY(event.clientY-rect.top);
-        if(start===null){
-          if(!item){closeContextMenu();toast('此时段已折叠，请选择可见时刻。');return;}
-          // Copy stays available on a card even if rounding its edge lands in a fold.
-          const minute=minuteAtY(event.clientY-rect.top);
-          start=minute===null?Number(card.dataset.start):Math.round(minute/SNAP_MINUTES)*SNAP_MINUTES;
-        }
-        closeContextMenu();contextTarget={week:state.activeWeek,day:Number(list.dataset.day),start,itemId:item?.id||null};
-        contextInvoker=card||$('board-scroll');
-        const date=parseDate(addDays(state.activeWeek,contextTarget.day));
-        $('context-time').textContent=`${DAY_NAMES[contextTarget.day]} · ${date.getMonth()+1}月${date.getDate()}日 ${timeText(start)}`;
-        $('context-copy').hidden=!item;
-        const unavailable=pasteUnavailable();$('context-paste').disabled=Boolean(unavailable);
-        $('context-copy').textContent=item&&selectedIds.has(item.id)&&selectedIds.size>1?`复制选中的 ${selectedIds.size} 项`:'复制任务';
-        $('context-hint').textContent=unavailable||(copiedTasks.length===1?`已复制：${copiedTasks[0].title} · ${duration(copiedTasks[0].end-copiedTasks[0].start)}`:`已复制 ${copiedTasks.length} 项，以最早任务对齐此时刻`);
-        const menu=$('context-menu');menu.hidden=false;
-        const anchor=card?.getBoundingClientRect(),x=keyboard&&anchor?anchor.left+12:event.clientX,y=keyboard&&anchor?Math.max(8,anchor.top+12):event.clientY;
-        menu.style.left=Math.max(8,Math.min(window.innerWidth-menu.offsetWidth-8,x))+'px';
-        menu.style.top=Math.max(8,Math.min(window.innerHeight-menu.offsetHeight-8,y))+'px';
-        (menu.querySelector('button:not([hidden]):not(:disabled)')||menu).focus({preventScroll:true});
-      }
-      function copyContextTask() {
-        if(!contextTarget||contextTarget.week!==state.activeWeek)return;
-        const item=events().find(e=>e.id===contextTarget.itemId);if(!item)return;
-        copyTasks(selectedIds.has(item.id)?selectedTasks():[item]);closeContextMenu(true);
-      }
-      function pasteContextTask() {
-        const unavailable=pasteUnavailable();if(unavailable){toast(unavailable);return;}
-        const target={...contextTarget},copies=shiftedTasks(copiedTasks,copiedTasks[0],target.day,target.start).map(item=>({...item,id:uid()}));
-        remember();events().push(...copies);closeContextMenu();clearSelection();
-        // Pasting and dragging respect the current routine visibility preference.
-        const suffix=copies.every(isVisible)?'':'（部分任务在当前筛选下隐藏）';
-        commit(`已粘贴 ${copies.length} 项到${DAY_NAMES[target.day]} ${timeText(target.start)}${suffix}，可撤销`);
-      }
-      $('context-copy').addEventListener('click',copyContextTask);
-      $('context-paste').addEventListener('click',pasteContextTask);
-      $('context-menu').addEventListener('contextmenu',event=>{event.preventDefault();event.stopPropagation();});
-      $('context-menu').addEventListener('keydown',event=>{
-        if(event.key==='Escape'||event.key==='Tab'){
-          if(event.key==='Escape'){event.preventDefault();event.stopPropagation();}
-          closeContextMenu(true);return;
-        }
-        if(!['ArrowDown','ArrowUp','Home','End'].includes(event.key))return;
-        event.preventDefault();
-        const options=Array.from($('context-menu').querySelectorAll('button:not([hidden]):not(:disabled)'));
-        if(!options.length)return;
-        const index=options.indexOf(document.activeElement),next=event.key==='Home'?0:event.key==='End'?options.length-1:(index+(event.key==='ArrowDown'?1:-1)+options.length)%options.length;
-        options[next].focus({preventScroll:true});
-      });
-      document.addEventListener('pointerdown',event=>{if(!$('context-menu').hidden&&!$('context-menu').contains(event.target))closeContextMenu();},true);
-      document.addEventListener('scroll',()=>closeContextMenu(),{capture:true,passive:true});
-      window.addEventListener('resize',()=>closeContextMenu());
-
-      function isVisible(event) {
-        return (event.category==='routine'?state.view.showRoutines:state.view.filter==='all'||event.category===state.view.filter)&&eventParts(event).length>0;
-      }
-      // Connected overlap groups share a column count; touching endpoints do not overlap.
-      function layoutEvents(items) {
-        const result=new Map();let group=[],groupEnd=-1;
-        function finishGroup() {
-          const ends=[],placements=[];
-          for(const event of group) {
-            let lane=ends.findIndex(end=>end<=event.start);
-            if(lane<0)lane=ends.length;
-            ends[lane]=event.end;placements.push({event,lane});
-          }
-          for(const {event,lane} of placements)result.set(event.id,{lane,columns:ends.length});
-        }
-        for(const event of [...items].sort((a,b)=>a.start-b.start||b.end-a.end||a.id.localeCompare(b.id))) {
-          if(group.length&&event.start>=groupEnd){finishGroup();group=[];groupEnd=-1;}
-          group.push(event);groupEnd=Math.max(groupEnd,event.end);
-        }
-        if(group.length)finishGroup();return result;
-      }
-      function positionCard(card,part,placement) {
-        const {lane,columns}=placement;
-        card.style.top=part.top+'px';
-        card.style.height=Math.max(2,(part.end-part.start)*MINUTE_HEIGHT-2)+'px';
-        card.style.left=`calc(${lane/columns*100}% + ${6-lane/columns*12}px)`;
-        card.style.width=`calc(${100/columns}% - ${12/columns+3}px)`;
-        card.dataset.lane=String(lane);card.dataset.columns=String(columns);
-        card.dataset.start=String(part.start);card.dataset.end=String(part.end);card.dataset.segmentIndex=String(part.index);
-      }
-      function applyTimelineLayout(previews=[]) {
-        const replacements=new Map(previews.map(item=>[item.id,item]));
-        const projected=events().filter(isVisible).map(event=>replacements.get(event.id)||event);
-        const parts=projected.flatMap(eventParts);
-        const placements=new Map();
-        for(let day=0;day<7;day++)for(const [id,value] of layoutEvents(parts.filter(e=>e.day===day)))placements.set(id,value);
-        const byId=new Map(parts.map(part=>[part.id,part]));
-        document.querySelectorAll('.day-list .event').forEach(card=>{
-          if(replacements.has(card.dataset.eventId))return;
-          const part=byId.get(card.dataset.eventId+':'+card.dataset.segmentIndex);if(part)positionCard(card,part,placements.get(part.id));
-        });
-        if(previews.length&&drag?.previews)for(const node of drag.previews){const part=byId.get(node.dataset.eventId+':'+node.dataset.segmentIndex);if(part)positionCard(node,part,placements.get(part.id));}
-      }
-
-      function renderStats() {
-        const container=$('stats'); container.replaceChildren();
-        for(const category of FOCUS_CATEGORIES) {
-          const config=CATEGORIES[category], total=minutesFor(category), activeDays=new Set(events().filter(e=>e.category===category).map(e=>e.day)).size;
-          const card=element('article','stat'); card.dataset.cat=category;
-          card.style.setProperty('--stat-bg',config.bg);card.style.setProperty('--stat-ink',config.ink);card.style.setProperty('--stat-color',config.color);
-          const content=element('div');
-          const label=element('div','stat-label'); const symbol=element('span','stat-icon'); symbol.setAttribute('aria-hidden','true');
-          if(['fitness','game'].includes(config.icon))symbol.innerHTML=icon(config.icon);else symbol.textContent=config.icon;
-          label.append(symbol,document.createTextNode(config.name));
-          const value=element('div','stat-value'); value.setAttribute('aria-label',duration(total));
-          if(total>=60) { value.append(document.createTextNode(String(Math.floor(total/60))),element('small','','小时')); if(total%60)value.append(document.createTextNode(String(total%60)),element('small','','分')); }
-          else value.append(document.createTextNode(String(total)),element('small','','分钟'));
-          content.append(label,value,element('div','stat-note',`每周计划 · ${activeDays} 天有安排`));
-          const spark=element('div','spark'); spark.setAttribute('aria-hidden','true');
-          const totals=DAY_NAMES.map((_,i)=>minutesFor(category,i)); const max=Math.max(...totals,1);
-          totals.forEach((n,i)=>{const bar=element('span');bar.style.height=Math.max(5,n/max*43)+'px';bar.style.opacity=n?'1':'.3';bar.title=DAY_NAMES[i]+' '+duration(n);spark.append(bar);});
-          card.append(content,spark); container.append(card);
-        }
-      }
-
-      function render() {
-        closeContextMenu();
-        cancelMarquee();blankGesture=null;
-        if(drag)finishDrag(false);
-        const scroller=$('board-scroll'),oldTop=scroller.scrollTop,oldLeft=scroller.scrollLeft;
-        const folded=state.view.foldRoutines===true,segments=timelineSegments(),height=timelineHeight(),foldChanged=lastFolded!==folded;
-        const start=parseDate(state.activeWeek), end=parseDate(addDays(state.activeWeek,6));
-        $('week-title').textContent=`${start.getMonth()+1} 月 ${start.getDate()} 日 — ${end.getMonth()+1} 月 ${end.getDate()} 日`;
-        $('week-subtitle').textContent=`${start.getFullYear()}${end.getFullYear()!==start.getFullYear()?' — '+end.getFullYear():''} · 每周重复同一份计划`;
-        $('migration-note').hidden=!state.legacyWeeks;
-        $('show-routines').checked=state.view.showRoutines;
-        $('fold-routines').checked=folded;$('fold-summary').hidden=!folded;if(folded)$('fold-summary').textContent=foldSummaryText();
-        document.querySelectorAll('[data-filter]').forEach(button=>{const active=button.dataset.filter===state.view.filter;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
-        $('undo-btn').disabled=!history.length;
-        renderStats();
-        const board=$('board'); board.replaceChildren();board.classList.toggle('folded',folded);
-        const axis=element('div','time-axis'),axisHead=element('div','time-axis-head'),axisList=element('div','time-axis-list');
-        axis.setAttribute('aria-hidden','true');axisHead.append(element('span','','时间'),element('small','',folded?'已折叠':'全天'));axisList.style.height=height+'px';
-        segments.forEach((segment,index)=>{
-          const ticks=new Set([segment.start]);
-          for(let minute=Math.ceil(segment.start/60)*60;minute<segment.end;minute+=60)ticks.add(minute);
-          if(index===segments.length-1)ticks.add(segment.end);
-          for(const minute of [...ticks].sort((a,b)=>a-b)){
-            const tick=element('span','time-tick',timeText(minute));tick.dataset.minute=String(minute);tick.style.top=(segment.top+(minute-segment.start)*MINUTE_HEIGHT)+'px';
-            if(index===segments.length-1&&minute===segment.end)tick.style.transform='translateY(-100%)';
-            axisList.append(tick);
-          }
-        });
-        addFoldGaps(axisList,true);
-        axis.append(axisHead,axisList);board.append(axis);
-        for(let day=0;day<7;day++) {
-          const key=addDays(state.activeWeek,day), d=parseDate(key), all=events().filter(e=>e.day===day), total=all.filter(e=>e.category!=='routine').reduce((n,e)=>n+e.end-e.start,0);
-          const column=element('section','day'+(day>=5?' weekend':'')+(key===dateKey(new Date())?' today':'')); column.dataset.day=String(day);column.setAttribute('aria-label',`${DAY_NAMES[day]} ${d.getMonth()+1}月${d.getDate()}日`);
-          const head=element('div','day-head'),heading=element('div','day-heading');
-          heading.append(element('span','day-name',DAY_NAMES[day]),element('span','day-date',String(d.getDate())));
-          const meta=element('div','day-meta');
-          meta.append(element('span','day-type',all.some(e=>e.category==='fitness')?'训练日':day<5?'学习与创作':'自由安排'),element('span','',total?duration(total):'留一点空白'));
-          head.append(heading,meta);
-          const list=element('div','day-list');list.dataset.day=String(day);list.dataset.minuteHeight=String(MINUTE_HEIGHT);
-          list.dataset.segments=JSON.stringify(segments);list.style.height=height+'px';
-          if(folded)for(const segment of segments){
-            const background=element('div','timeline-segment');background.style.top=segment.top+'px';background.style.height=((segment.end-segment.start)*MINUTE_HEIGHT)+'px';
-            background.style.backgroundPosition=`0 ${-(segment.start*MINUTE_HEIGHT)%120}px,0 ${-(segment.start*MINUTE_HEIGHT)%30}px`;background.setAttribute('aria-hidden','true');list.append(background);
-          }
-          addFoldGaps(list);
-          list.addEventListener('contextmenu',event=>openContextMenu(event,list));
-          const visible=all.filter(isVisible).sort((a,b)=>a.start-b.start||a.end-b.end||a.title.localeCompare(b.title));
-          visible.forEach(event=>eventParts(event).forEach(part=>{
-            const config=CATEGORIES[event.category], card=element('button','event');card.type='button';card.dataset.eventId=event.id;card.dataset.category=event.category;
-            card.dataset.segmentIndex=String(part.index);
-            const partial=part.start!==event.start||part.end!==event.end;
-            card.style.setProperty('--event-color',config.color);card.style.setProperty('--event-bg',config.bg);card.style.setProperty('--event-ink',config.ink);
-            card.setAttribute('aria-label',`编辑 ${DAY_NAMES[day]} ${timeText(event.start)}至${timeText(event.end)} ${event.title}${partial?'，此处显示 '+timeText(part.start)+'至'+timeText(part.end):''}`);
-            card.setAttribute('aria-describedby','drag-instructions');card.draggable=false;
-            card.title=`${DAY_NAMES[day]} ${timeText(event.start)}–${timeText(event.end)} · ${event.title}${partial?'\n部分时段已折叠，完整时长 '+duration(event.end-event.start):''}${event.notes?'\n'+event.notes:''}\n点击编辑，长按拖动，右键复制`;
-            card.classList.toggle('compact',part.end-part.start<45);card.classList.toggle('brief',part.end-part.start<30);card.classList.toggle('tiny',part.end-part.start<18);card.classList.toggle('has-notes',Boolean(event.notes));
-            card.append(element('span','event-time',`${timeText(part.start)} – ${timeText(part.end)}`),element('span','event-title',event.title+(part.start>event.start?'（续）':'')));
-            if(event.notes)card.append(element('span','event-note',event.notes));
-            card.append(element('span','event-foot',`${config.short} · ${partial?'完整 ':''}${duration(event.end-event.start)}`));
-            card.addEventListener('click',click=>{if(click.shiftKey||click.ctrlKey||click.metaKey||click.altKey||(click.detail&&Date.now()<suppressClickUntil)){click.preventDefault();return;}openEditor(day,event.id);});
-            card.addEventListener('pointerdown',pressCard);
-            card.addEventListener('dragstart',event=>event.preventDefault());list.append(card);
-          }));
-          if(!visible.length) {
-            const empty=element('div','empty');
-            if(folded)empty.style.top='40px';
-            empty.innerHTML='<svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor"><path d="M16 5v5m0 12v5M5 16h5m12 0h5M8 8l3 3m10 10 3 3M8 24l3-3M21 11l3-3"/><circle cx="16" cy="16" r="5"/></svg>';
-            empty.append(element('strong','',folded?'当前视图没有安排':day>=5?'留一点空白，也很好':'这一天还没有安排'),element('p','',folded?'可关闭折叠，查看其他时段。':state.view.filter==='all'?'可以休息，也可以留给\n想推进的小事。':'当前分类没有安排。'));list.append(empty);
-          }
-          const add=element('button','day-add','＋ 添加安排');add.type='button';add.setAttribute('aria-label',`为${DAY_NAMES[day]}添加安排`);add.addEventListener('click',()=>openEditor(day));head.append(add);
-          column.append(head,list);board.append(column);
-        }
-        applyTimelineLayout();updateSelection();
-        scroller.scrollTop=timelineInitialized&&!foldChanged?oldTop:folded?0:8*60*MINUTE_HEIGHT;scroller.scrollLeft=oldLeft;timelineInitialized=true;lastFolded=folded;
-        const total=events().filter(event=>event.category!=='routine').reduce((n,event)=>n+event.end-event.start,0);
-        $('week-total').textContent='每周重点投入 '+duration(total)+(folded?'（含折叠时段）':'');
-      }
-
-      function pressCard(event) {
-        if(event.button!==0||!event.isPrimary||event.shiftKey||event.ctrlKey||event.metaKey||event.altKey||$('event-dialog').open)return;
-        closeContextMenu();
-        if(drag)finishDrag(false);
-        const card=event.currentTarget,item=events().find(e=>e.id===card.dataset.eventId);
-        if(!item)return;
-        const listRect=card.parentElement.getBoundingClientRect(),grabMinute=minuteAtY(event.clientY-listRect.top);
-        if(grabMinute===null)return;
-        const items=selectedIds.has(item.id)?clone(selectedTasks()):[{...item}],ids=new Set(items.map(task=>task.id));
-        const sourceCards=Array.from(document.querySelectorAll('.event')).filter(node=>ids.has(node.dataset.eventId));
-        const current={pointerId:event.pointerId,pointerType:event.pointerType,card,sourceCards,item:{...item},items,ids,week:state.activeWeek,phase:'pending',x:event.clientX,y:event.clientY,originX:event.clientX,originY:event.clientY,lastX:event.clientX,lastY:event.clientY,grabMinutes:grabMinute-item.start,previews:[],target:null,targets:[],moved:false,timer:0};
-        drag=current;
-        if(!selectedIds.has(item.id)){selectedIds.clear();updateSelection();}
-        card.classList.add('press-pending');
-        try{card.setPointerCapture(event.pointerId);}catch(error){}
-        current.timer=setTimeout(()=>{
-          if(drag!==current||current.phase!=='pending')return;
-          current.phase='dragging';card.classList.remove('press-pending');sourceCards.forEach(node=>node.classList.add('is-dragging'));
-          document.body.classList.add('dragging');
-          $('drag-label').hidden=false;$('drag-announcement').textContent=`已拿起 ${items.length} 项，拖到目标时间后松手；按 Escape 取消。`;
-          updateDragTarget();dragFrame=requestAnimationFrame(autoScrollDrag);
-        },DRAG_DELAY);
-      }
-      function movePointer(event) {
-        if(!drag||event.pointerId!==drag.pointerId)return;
-        drag.x=event.clientX;drag.y=event.clientY;
-        if(drag.phase==='pending'&&Math.hypot(drag.x-drag.originX,drag.y-drag.originY)>8) {
-          clearTimeout(drag.timer);drag.card.classList.remove('press-pending');suppressClickUntil=Date.now()+650;
-          if(drag.pointerType==='touch')drag.phase='panning';else{finishDrag(false);return;}
-        }
-        if(drag.phase==='panning') {
-          const scroller=$('board-scroll'),deltaX=drag.lastX-drag.x,deltaY=drag.lastY-drag.y,oldTop=scroller.scrollTop;
-          scroller.scrollLeft+=deltaX;scroller.scrollTop+=deltaY;
-          const remaining=deltaY-(scroller.scrollTop-oldTop);if(Math.abs(remaining)>1)window.scrollBy(0,remaining);
-          event.preventDefault();
-        } else if(drag.phase==='dragging') {
-          drag.moved ||= Math.hypot(drag.x-drag.originX,drag.y-drag.originY)>3;
-          event.preventDefault();updateDragTarget();
-        }
-        if(drag){drag.lastX=drag.x;drag.lastY=drag.y;}
-      }
-      function updateDragTarget() {
-        if(!drag||drag.phase!=='dragging')return;
-        const scroller=$('board-scroll'),bounds=scroller.getBoundingClientRect(),axis=$('board').querySelector('.time-axis').getBoundingClientRect();
-        let target=null,targets=[],unavailable='';
-        if(drag.x>=Math.max(bounds.left,axis.right)&&drag.x<bounds.right&&drag.y>bounds.top&&drag.y<bounds.bottom) {
-          for(const list of document.querySelectorAll('.day-list')) {
-            const rect=list.getBoundingClientRect(),head=list.previousElementSibling.getBoundingClientRect();
-            if(drag.x>=rect.left&&drag.x<rect.right&&drag.y>=Math.max(rect.top,head.bottom)&&drag.y<Math.min(rect.bottom,bounds.bottom)) {
-              const day=Number(list.dataset.day),length=drag.item.end-drag.item.start;
-              const pointerMinute=minuteAtY(drag.y-rect.top);if(pointerMinute===null)break;
-              let start=Math.round((pointerMinute-drag.grabMinutes)/SNAP_MINUTES)*SNAP_MINUTES;
-              if(drag.items.length===1)start=Math.max(0,Math.min(1440-length,start));
-              if(!drag.moved&&day===drag.item.day)start=drag.item.start;
-              else if(!visibleMinute(start))break;
-              targets=shiftedTasks(drag.items,drag.item,day,start);unavailable=shiftUnavailable(targets,drag.items);
-              if(unavailable){targets=[];break;}
-              target=targets.find(item=>item.id===drag.item.id);
-              const parts=targets.flatMap(item=>eventParts(item).map(part=>({...part,item})));
-              while(drag.previews.length>parts.length)drag.previews.pop().remove();
-              while(drag.previews.length<parts.length){const preview=element('div','drag-preview');preview.setAttribute('aria-hidden','true');drag.previews.push(preview);}
-              drag.previews.forEach((node,index)=>{
-                const part=parts[index],config=CATEGORIES[part.item.category];node.dataset.eventId=part.eventId;node.dataset.segmentIndex=String(part.index);node.hidden=false;node.textContent=part.item.title;
-                node.style.setProperty('--event-color',config.color);node.style.setProperty('--event-bg',config.bg);node.style.setProperty('--event-ink',config.ink);
-                document.querySelector(`.day-list[data-day="${part.day}"]`).append(node);
-              });break;
-            }
-          }
-        }
-        drag.target=target;drag.targets=targets;
-        const label=$('drag-label');label.classList.toggle('invalid',!target);
-        if(target) {
-          applyTimelineLayout(targets);
-          const conflicts=events().filter(e=>isVisible(e)&&!drag.ids.has(e.id)&&targets.some(task=>e.day===task.day&&e.start<task.end&&e.end>task.start));
-          label.textContent=`${targets.length>1?targets.length+' 项 · ':''}${DAY_NAMES[target.day]} ${timeText(target.start)}–${timeText(target.end)}${conflicts.length?' · 与 '+conflicts.length+' 项并行':''}`;
-        } else {
-          drag.previews.forEach(node=>node.hidden=true);applyTimelineLayout();
-          label.textContent=unavailable||(state.view.foldRoutines?'移到未折叠的时刻，或松手取消':'移回日历时间区域，或松手取消');
-        }
-        label.style.left=Math.max(8,Math.min(window.innerWidth-label.offsetWidth-8,drag.x+14))+'px';
-        label.style.top=Math.max(8,Math.min(window.innerHeight-label.offsetHeight-8,drag.y+20))+'px';
-      }
-      function autoScrollDrag() {
-        if(!drag||drag.phase!=='dragging')return;
-        if(!drag.moved){dragFrame=requestAnimationFrame(autoScrollDrag);return;}
-        const scroller=$('board-scroll'),bounds=scroller.getBoundingClientRect(),axis=$('board').querySelector('.time-axis').getBoundingClientRect();
-        const top=Math.max(8,bounds.top+112),bottom=Math.min(bounds.bottom,window.innerHeight-8),left=Math.max(bounds.left,axis.right),right=Math.min(bounds.right,window.innerWidth-8);
-        if(drag.x>=bounds.left&&drag.x<=bounds.right&&drag.y>=bounds.top&&drag.y<=bounds.bottom) {
-          const speed=(point,min,max)=>point<min+36?-Math.min(14,(min+36-point)*.4):point>max-36?Math.min(14,(point-max+36)*.4):0;
-          const dx=speed(drag.x,left,right),dy=speed(drag.y,top,bottom),beforeX=scroller.scrollLeft,beforeY=scroller.scrollTop;
-          scroller.scrollLeft+=dx;scroller.scrollTop+=dy;
-          if(scroller.scrollLeft!==beforeX||scroller.scrollTop!==beforeY){drag.moved=true;updateDragTarget();}
-        }
-        dragFrame=requestAnimationFrame(autoScrollDrag);
-      }
-      function finishDrag(save) {
-        if(!drag)return;
-        const current=drag,target=current.target,active=current.phase==='dragging';drag=null;
-        clearTimeout(current.timer);cancelAnimationFrame(dragFrame);
-        current.card.classList.remove('press-pending');current.sourceCards.forEach(node=>node.classList.remove('is-dragging'));current.previews.forEach(node=>node.remove());
-        document.body.classList.remove('dragging');$('drag-label').hidden=true;
-        if(active||current.phase==='panning')suppressClickUntil=Date.now()+650;
-        try{if(current.card.hasPointerCapture(current.pointerId))current.card.releasePointerCapture(current.pointerId);}catch(error){}
-        if(save&&active&&target&&state.activeWeek===current.week&&(target.day!==current.item.day||target.start!==current.item.start)) {
-          if(current.targets.every(task=>events().some(e=>e.id===task.id))) {
-            remember();for(const task of current.targets){const item=events().find(e=>e.id===task.id);item.day=task.day;item.start=task.start;item.end=task.end;}
-            const conflicts=events().filter(e=>!current.ids.has(e.id)&&current.targets.some(task=>e.day===task.day&&e.start<task.end&&e.end>task.start));
-            if(conflicts.some(e=>e.category!=='routine'&&!isVisible(e)))state.view.filter='all';
-            const message=`已移动 ${current.targets.length} 项到${DAY_NAMES[target.day]} ${timeText(target.start)}–${timeText(target.end)}${conflicts.some(isVisible)?'，重叠安排已并排显示':''}`;
-            $('drag-announcement').textContent=message;commit(message);return;
-          }
-        }
-        applyTimelineLayout();updateSelection();if(active)$('drag-announcement').textContent='位置保持不变。';
-      }
-      window.addEventListener('pointermove',movePointer,{passive:false});
-      window.addEventListener('pointerup',event=>{
-        if(!drag||event.pointerId!==drag.pointerId)return;
-        if(drag.phase==='dragging'){drag.x=event.clientX;drag.y=event.clientY;updateDragTarget();event.preventDefault();}
-        finishDrag(true);
-      });
-      window.addEventListener('pointercancel',event=>{if(drag?.pointerId===event.pointerId)finishDrag(false);});
-      window.addEventListener('lostpointercapture',event=>{if(drag?.pointerId===event.pointerId)finishDrag(false);});
-      function cancelGestures(){finishDrag(false);cancelMarquee();blankGesture=null;closeContextMenu();}
-      window.addEventListener('blur',cancelGestures);
-      window.addEventListener('keydown',event=>{
-        if(event.key==='Escape'){
-          if(drag||boxGesture){event.preventDefault();cancelGestures();}
-          else if(selectedIds.size&&!$('event-dialog').open){event.preventDefault();clearSelection();}
-        }
-        const editing=event.target instanceof Element&&(event.target.closest('textarea,[role="textbox"]')||event.target.isContentEditable||(event.target.matches('input')&&!['checkbox','radio','button','submit','reset','file','range','color','hidden','image'].includes(event.target.type)));
-        if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='z'&&!event.shiftKey&&!event.altKey&&!editing&&!$('event-dialog').open){event.preventDefault();undo();}
-      });
-      document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelGestures();});
-      $('board-scroll').addEventListener('scroll',()=>{if(drag?.phase==='dragging')updateDragTarget();},{passive:true});
-
-      function navigateWeek(key) { cancelGestures();clearSelection();state.activeWeek=key;persist();render(); }
-      function openEditor(day,id=null,start=null) {
-        closeContextMenu();
-        editingId=id;
-        const event=id?events().find(e=>e.id===id):{title:'',day,category:state.view.filter==='all'?'japanese':state.view.filter,start:start??19*60+30,end:start===null?20*60+30:Math.min(1440,start+30),notes:''};
-        if(!event)return;
-        $('event-form').reset();$('event-day').replaceChildren();$('copy-days').replaceChildren();
-        $('event-category').querySelectorAll('[data-retired]').forEach(option=>option.remove());
-        if(CATEGORIES[event.category].retired){
-          const option=element('option','',CATEGORIES[event.category].name+'（保留原分类）');option.value=event.category;option.dataset.retired='true';$('event-category').append(option);
-        }
-        DAY_NAMES.forEach((name,i)=>{
-          const d=parseDate(addDays(state.activeWeek,i));const option=element('option','',`${name} · ${d.getMonth()+1}月${d.getDate()}日`);option.value=String(i);$('event-day').append(option);
-          const label=element('label'),checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.name='copyDay';checkbox.value=String(i);label.append(checkbox,document.createTextNode(name));$('copy-days').append(label);
-        });
-        $('dialog-title').textContent=id?'编辑安排':'添加安排';
-        $('event-title').value=event.title;$('event-day').value=String(event.day);$('event-category').value=event.category;$('event-start').value=inputTime(event.start);$('event-end').value=inputTime(event.end);$('event-notes').value=event.notes;
-        $('delete-event').hidden=!id;$('copy-details').open=false;$('form-error').hidden=true;
-        updateEditorHint();$('event-dialog').showModal();$('event-title').focus();
-      }
-      function readTimes() { const start=toMinutes($('event-start').value);let end=toMinutes($('event-end').value);if(end===0)end=1440;return {start,end}; }
-      function updateEditorHint() {
-        const {start,end}=readTimes(),day=Number($('event-day').value);
-        $('duration-hint').textContent=(Number.isFinite(start)&&Number.isFinite(end)&&end>start?'时长 '+duration(end-start)+'。':'')+'结束 00:00 表示当天 24:00；跨夜安排请拆到两天。';
-        document.querySelectorAll('input[name="copyDay"]').forEach(input=>{input.disabled=Number(input.value)===day;if(input.disabled)input.checked=false;});
-        const targets=[day,...Array.from(document.querySelectorAll('input[name="copyDay"]:checked'),input=>Number(input.value))];
-        const overlaps=events().filter(e=>e.id!==editingId&&targets.includes(e.day)&&start<e.end&&end>e.start);
-        $('overlap-warning').hidden=!overlaps.length||end<=start;
-        $('overlap-warning').textContent=overlaps.length?`与 ${overlaps.slice(0,3).map(e=>DAY_NAMES[e.day]+'「'+e.title+'」').join('、')}${overlaps.length>3?'等':''} 时间重叠。如有意同时进行，仍可保存。`:'';
-      }
-      function closeEditor() { $('event-dialog').close();editingId=null; }
-      function saveEditor(event) {
-        event.preventDefault();const title=$('event-title').value.trim(),{start,end}=readTimes(),day=Number($('event-day').value),category=$('event-category').value,notes=$('event-notes').value.trim();
-        let error='';if(!title)error='请填写安排名称。';else if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)error='结束时间需要晚于开始时间；到午夜结束请填 00:00。';
-        const copies=Array.from(document.querySelectorAll('input[name="copyDay"]:checked'),input=>Number(input.value));
-        if(events().length+copies.length+(editingId?0:1)>2000)error='这一周安排过多，请先删除不再需要的事项。';
-        if(error){$('form-error').textContent=error;$('form-error').hidden=false;return;}
-        remember();const value={id:editingId||uid(),day,start,end,title,category,notes};
-        if(editingId) { const index=events().findIndex(e=>e.id===editingId);events()[index]=value; }else events().push(value);
-        copies.forEach(target=>events().push({...value,id:uid(),day:target}));
-        if(category==='routine')state.view.showRoutines=true;
-        else if(state.view.filter!=='all'&&state.view.filter!==category)state.view.filter=CATEGORIES[category].retired?'all':category;
-        closeEditor();commit(copies.length?`已保存，并复制到另外 ${copies.length} 天`:'安排已保存');
-      }
-
-      function undo() {
-        cancelGestures();clearSelection();
-        if(!history.length)return;
-        const previous=history.pop();state.events=previous.events;
-        if(previous.legacyWeeks)state.legacyWeeks=previous.legacyWeeks;else delete state.legacyWeeks;
-        commit('已撤销上一次修改');
-      }
-      function initCategories() {
-        const filters=$('category-filters'),all=element('button','filter','全部重点');all.type='button';all.dataset.filter='all';filters.append(all);
-        for(const [key,config] of Object.entries(CATEGORIES)){
-          if(config.retired)continue;
-          const option=element('option','',config.name);option.value=key;$('event-category').append(option);
-          if(key==='routine')continue;
-          const button=element('button','filter'),dot=element('span','filter-dot');button.type='button';button.dataset.filter=key;dot.style.background=config.color;
-          button.append(dot,document.createTextNode(key==='game'?'独立游戏':config.short));filters.append(button);
-        }
-        filters.addEventListener('click',event=>{const button=event.target.closest('[data-filter]');if(!button)return;cancelGestures();clearSelection();state.view.filter=button.dataset.filter;persist();render();});
-      }
-
-      $('event-form').addEventListener('submit',saveEditor);
-      for(const id of ['event-day','event-start','event-end'])$(id).addEventListener('input',updateEditorHint);
-      $('copy-days').addEventListener('change',updateEditorHint);
-      $('close-dialog').addEventListener('click',closeEditor);$('cancel-dialog').addEventListener('click',closeEditor);
-      $('event-dialog').addEventListener('close',()=>{editingId=null;});
-      $('delete-event').addEventListener('click',()=>{if(!editingId)return;remember();state.events=events().filter(e=>e.id!==editingId);closeEditor();commit('安排已删除，可点击「撤销」恢复');});
-      $('add-event').addEventListener('click',()=>openEditor(state.activeWeek===monday(new Date())?(new Date().getDay()+6)%7:0));
-      $('prev-week').addEventListener('click',()=>navigateWeek(addDays(state.activeWeek,-7)));
-      $('next-week').addEventListener('click',()=>navigateWeek(addDays(state.activeWeek,7)));
-      $('this-week').addEventListener('click',()=>navigateWeek(monday(new Date())));
-      $('show-routines').addEventListener('change',()=>{cancelGestures();clearSelection();state.view.showRoutines=$('show-routines').checked;persist();render();});
-      $('fold-routines').addEventListener('change',()=>{cancelGestures();clearSelection();state.view.foldRoutines=$('fold-routines').checked;persist();render();});
-      $('undo-btn').addEventListener('click',undo);
-      $('reset-week').addEventListener('click',()=>{if(!confirm('恢复每周共用计划的初始安排？这会替换当前计划，可以撤销。'))return;cancelGestures();clearSelection();remember();state.events=defaultEvents();commit('每周计划已恢复初始安排');});
       $('export-btn').addEventListener('click',()=>{
         const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json;charset=utf-8'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`一周计划备份-${dateKey(new Date())}.json`;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);toast('已导出每周计划及保留的旧版记录');
       });
       $('import-btn').addEventListener('click',()=>$('import-file').click());
       $('import-file').addEventListener('change',async(event)=>{
-        const file=event.target.files?.[0];if(!file)return;
+        const input=event.currentTarget,file=input.files?.[0];if(!file)return;
         try {
           if(file.size>10*1024*1024)throw Error('文件超过 10 MB，请选择本页面导出的计划备份。');
           const imported=validateState(JSON.parse(await file.text()));
-          if(!confirm(`将导入每周共用计划（${imported.events.length} 项）${imported.legacyWeeks?'，含 '+Object.keys(imported.legacyWeeks).length+' 周旧版记录':''}，替换当前记录。导入后可以撤销。继续吗？`))return;
-          cancelGestures();clearSelection();remember();state=imported;storageBlocked=false;commit('备份已导入');
+          if(!confirm('将替换全部每日清单、每周计划和旧版记录。导入后可撤销，继续吗？'))return;
+          remember();state=keepFormat(imported);storageBlocked=false;commit('备份已导入');
         } catch(error) { toast(error instanceof SyntaxError?'文件不是有效的 JSON，原计划保持原样。':error.message); }
-        finally { event.target.value=''; }
+        finally { input.value=''; }
       });
-      $('print-btn').addEventListener('click',()=>window.print());
-      initCategories();load();render();if(!storageBlocked)persist();
+      function keyboardUndo(event){
+        if(event.defaultPrevented||event.target.closest?.('input,textarea,select')||$('goal-dialog').open||$('task-dialog').open)return;
+        if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='z'&&!event.shiftKey){
+          event.preventDefault();undo();
+        }
+      }
+      $('daily').addEventListener('keydown',keyboardUndo);
+      load();initDaily();render();
+      return ()=>{clearTimeout(dayTimer);clearTimeout(toastTimer);window.removeEventListener('focus',watchDay);};
     })();
   </script>
 </body>

@@ -8,7 +8,7 @@
 .app-footer[hidden]{display:none}
 @media(max-width:600px){
   .sidebar nav{grid-template-columns:repeat(5,minmax(0,1fr))}
-  .page-content.schedule-content{padding-bottom:100px}
+  .page-content.schedule-content{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 }
 @media print{
   .app-layout:has(.schedule-page) .sidebar,.app-layout:has(.schedule-page)>.main-area>.topbar,.schedule-page>.page-heading{display:none}

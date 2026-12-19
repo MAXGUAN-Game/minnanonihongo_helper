@@ -1,56 +1,14 @@
-/* The calendar is part of the document flow on desktop so native CSS sticky
-   headers stick smoothly to the viewport without JS scroll-transform jitter.
-   Narrow/mobile viewports use a dedicated scroll container with native sticky axes. */
-:host{display:block;min-width:0}
-.schedule-document{background:transparent}
-.shell{max-width:none;padding:0}
-.topbar{display:none}
-.brand,.hero{display:none}
-.top-actions{flex-wrap:wrap}
-.planner{overflow:visible}
-.week-nav,.day-date{display:none}
-.planner-head{justify-content:space-between;flex-wrap:wrap}
-.board-scroll{height:auto;min-height:0;max-height:none;overflow:visible;overscroll-behavior:auto}
-.board{min-width:0;grid-template-columns:58px repeat(7,minmax(0,1fr))}
-.day-head,.time-axis-head{position:sticky;top:0;z-index:6;height:var(--schedule-header-height,auto);transform:none;will-change:auto}
-.event.brief .event-time{display:none}
-dialog{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow-y:auto}
-.stats{display:block;margin:24px 0 0;padding:22px 24px;background:var(--surface);border:1px solid var(--line);border-radius:16px}
-.summary-heading{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:16px}
-.summary-heading h2{font-size:16px;margin:0}
-.summary-heading>strong{font-size:17px}
-.summary-track{height:18px;border-radius:7px;overflow:hidden;display:flex;background:#eceef0;gap:2px}
-.summary-segment{height:100%;min-width:2px}
-.summary-legend{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 24px;margin-top:20px}
-.summary-item{min-width:0;display:grid;grid-template-columns:8px minmax(0,1fr);gap:5px 8px;align-items:center;font-size:13px;color:var(--muted)}
-.summary-dot{width:7px;height:7px;border-radius:50%}
-.summary-item strong{grid-column:2;color:var(--ink);font-size:15px}
-.page-foot{margin-top:0}
-@media(max-width:1120px){
-  .board-scroll{overflow-x:auto;overflow-y:auto;max-height:calc(100dvh - 150px);-webkit-overflow-scrolling:touch}
-  .board{grid-template-columns:48px repeat(7,minmax(165px,1fr));min-width:1203px}
-  .time-axis{position:sticky;left:0;z-index:5}
-  .time-axis-head{position:sticky;top:0;left:0;z-index:8}
-}
-@media(max-width:720px){
-  .board-scroll{max-height:calc(100dvh - 180px)}
-  .board{grid-template-columns:46px repeat(7,175px);min-width:1271px}
-  .summary-legend{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-  .stats{padding:18px 14px}
-  .summary-heading h2{font-size:15px}
-  .topbar{padding:0}
-  dialog{max-height:calc(100dvh - 110px);margin:auto;overflow-y:auto}
-}
-@media(max-width:600px){
-  .row{grid-template-columns:1fr;gap:10px}
-  .dialog-head{padding:16px 16px 12px}
-  .form-body{padding:0 16px 16px}
-  .dialog-footer{padding:12px 16px;flex-wrap:wrap;gap:8px}
-  .dialog-footer .btn{min-height:42px}
-}
-@media print{
-  .day-head,.time-axis-head,.time-axis{position:static;transform:none}
-  .board-scroll{overflow:visible;max-height:none}
-  .board{min-width:0;grid-template-columns:repeat(7,1fr)}
-  .summary-legend{grid-template-columns:repeat(4,minmax(0,1fr))}
+:host { display:block; min-width:0; }
+.schedule-document { background:transparent; font-size:1rem; }
+.shell { max-width:none; padding:0; }
+dialog { max-height:calc(100dvh - 32px); overflow-y:auto; }
+.dialog-head h2 { font-size:1.35rem; }
+.dialog-head p,.field label,.btn,.form-error { font-size:.95rem; }
+:host(.large-text) #daily { font-size:1.15rem; }
+:host(.large-text) #daily .goal-name,:host(.large-text) #daily .task-name { font-size:1.15rem; }
+@media(min-width:601px) and (max-width:720px) {
+  dialog { max-height:calc(100dvh - 110px); margin:auto auto 90px; }
+  .dialog-head { padding:16px 16px 12px; }
+  .form-body { padding:0 16px 16px; }
+  .dialog-footer { padding:12px 16px; }
 }

@@ -42,6 +42,6 @@ export function Schedule({ largeText, remote = false }: { largeText: boolean; re
     <h1 className="schedule-route-title" tabIndex={-1}>{t('日程表', 'スケジュール', 'Schedule')}</h1>
     {loading && <p role="status">{t('正在读取服务器日程…', 'スケジュールを読み込み中…', 'Loading your schedule…')}</p>}
     {loadError && <div role="alert">{loadError}<button className="tool-button" onClick={() => setAttempt(value => value + 1)}>{t('重试', '再試行', 'Retry')}</button></div>}
-    <div ref={host} className={`schedule-native${largeText ? ' large-text' : ''}`} aria-label={t('可编辑周计划', '編集できる週間プラン', 'Editable weekly planner')}/>
+    <div ref={host} className={`schedule-native${largeText ? ' large-text' : ''}`} aria-label={t('每日清单与每周计划', '毎日のリストと週間プラン', 'Daily tasks and weekly plans')}/>
   </section>;
 }

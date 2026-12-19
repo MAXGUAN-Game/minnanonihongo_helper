@@ -44,6 +44,61 @@ describe('server schedule storage', () => {
       expect(retry.statusCode).toBe(200);
     } finally { await app.close(); await rm(temporary, { recursive: true, force: true }); }
   });
+  it('keeps dated tasks across restarts and protects them against v2 and invalid writes', async () => {
+    const directory = await mkdtemp(path.join(tmpdir(), 'daily-plans-'));
+    let app = buildApp({ dataDir: directory });
+    const save = (value: unknown, revision: string | null) => app.inject({
+      method: 'PUT', url: '/api/schedule', headers: { host: '127.0.0.1' },
+      payload: { revision, state: value },
+    });
+    try {
+      const original = (await save(state, null)).json();
+      const task = { id: 'task', title: '透视练习', starred: true, notes: '', done: false, sourceId: 'stable-1' };
+      const updated = { ...state, version: 3, dailyPlans: { '2026-12-31': [task] } };
+      const saved = await save(updated, original.revision);
+      expect(saved.statusCode).toBe(200);
+      const revision = saved.json().revision;
+      await app.close();
+      app = buildApp({ dataDir: directory });
+      expect((await save(state, revision)).statusCode).toBe(409);
+      for (const dailyPlans of [
+        { '2026-02-29': [task] },
+        { '2026-12-31': [task, { ...task, id: 'other' }] },
+        { '2026-12-31': [task], '2027-01-01': [task] },
+        { '2026-12-31': [{ ...task, start: 600 }] },
+      ]) {
+        expect((await save({ ...updated, dailyPlans }, revision)).statusCode).toBe(400);
+      }
+      const result = await app.inject({ url: '/api/schedule', headers: { host: '127.0.0.1' } });
+      expect(result.json()).toEqual({ state: updated, revision });
+      const goal = { id: 'a', title: '板绘', category: 'custom:abc', target: 3, current: 1, minutes: 45 };
+      const weekly = {
+        ...updated, version: 4, categoryNames: { drawing_art: '手绘', 'custom:abc': '速写' },
+        categoryColors: { drawing_art: '#114466' }, deletedCategories: ['jp'],
+        weeklyPlans: { '2026-12-28': [goal] },
+      };
+      const next = await save(weekly, revision);
+      expect(next.statusCode).toBe(200);
+      expect(next.json().state).toEqual(weekly);
+      const latest = next.json().revision;
+      expect((await save(updated, latest)).statusCode).toBe(409);
+      expect((await save({ ...weekly, categoryColors: { jp: 'bad' } }, latest)).statusCode).toBe(400);
+      for (const weeklyPlans of [
+        { '2026-12-29': [goal] },
+        { '2026-12-28': [{ ...goal, minutes: 0 }] },
+        { '2026-12-28': [{ ...goal, minutes: 1441 }] },
+        { '2026-12-28': [goal, goal] },
+        { '2026-12-28': [{ ...goal, current: 4 }] },
+        { '2026-12-28': [{ ...goal, target: 1.5 }] },
+      ]) {
+        expect((await save({ ...weekly, weeklyPlans }, latest)).statusCode).toBe(400);
+      }
+      await app.close();
+      app = buildApp({ dataDir: directory });
+      const restored = await app.inject({ url: '/api/schedule', headers: { host: '127.0.0.1' } });
+      expect(restored.json()).toEqual(next.json());
+    } finally { await app.close(); await rm(directory, { recursive: true, force: true }); }
+  });
   it('rejects invalid events and never resets a damaged existing schedule', async () => {
     const temporary = await mkdtemp(path.join(tmpdir(), 'nihongo-schedule-invalid-'));
     const app = buildApp({ dataDir: temporary });

@@ -5,6 +5,9 @@ const key = 'weekly-rhythm-planner-v1';
 const recoveryKey = 'weekly-rhythm-planner-unsynced-v1';
 export async function openScheduleSync() {
   const initial = await api<ScheduleDocument>('/schedule');
+  if (initial.state !== null && ![2, 3, 4].includes(initial.state?.version)) {
+    throw new Error('无法识别服务器日程版本，请刷新到新版后重试。');
+  }
   let revision = initial.revision;
   let canonical = initial.state ? JSON.stringify(initial.state) : null;
   let current = canonical, queued: string | null = null, running = false, disposed = false;
@@ -43,7 +46,7 @@ export async function openScheduleSync() {
         if (name !== key) { localStorage.setItem(name, value); return; }
         current = value;
         try { localStorage.setItem(key, value); } catch {}
-        if (value !== canonical) {
+        if (running || queued !== null || value !== canonical) {
           try { localStorage.setItem(recoveryKey, value); } catch {}
           queued = value;
           if (!failed) void flush();

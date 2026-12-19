@@ -30,6 +30,9 @@ export function registerSchedule(app: FastifyInstance, dataDir: string) {
       const revision = createHash('sha256').update(JSON.stringify(input.state)).digest('hex');
       if (current.revision === revision) return current;
       if (current.revision !== input.revision) throw new ApiError(409, 'SCHEDULE_CONFLICT', '其他设备已更新日程，请先导出本机改动，再刷新核对。');
+      if (current.state && current.state.version > input.state.version) {
+        throw new ApiError(409, 'SCHEDULE_CONFLICT', '日程已升级，请刷新到新版后再保存。');
+      }
       const temporary = `${filename}.${randomUUID()}.tmp`;
       try {
         const file = await open(temporary, 'wx', 0o600);
