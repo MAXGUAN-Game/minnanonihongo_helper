@@ -43,7 +43,7 @@ try {
     await page.fill('#goal-target', '12');
     await page.fill('#goal-minutes', '45');
     await page.tap('#goal-form .primary');
-    await checkWidth('.rank, .goal-progress, .time-cell');
+    await checkWidth('#weekly-controls, #copy-next-week, .rank, .goal-progress, .time-cell');
     await page.locator('.circle').first().tap();
     await expect(page.locator('.goal-count')).toHaveText('1 / 12 次');
     await page.evaluate(() => scrollTo(0, document.body.scrollHeight));

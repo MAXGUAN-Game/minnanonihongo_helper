@@ -70,6 +70,7 @@
     #daily .circle:hover { outline:2px solid #9fbfb2; }
     #daily .complete .goal-name,#done-list .task-name,#done-list .task-name small { color:#797e83; text-decoration:line-through; }
     #daily .complete .task-badge,#done-list .task-badge,#daily #done-list .task-star { color:#74797d !important; background:#eff0f1 !important; }
+    #weekly-controls { flex-wrap:wrap; }
     #daily #new-goal { background:var(--accent); color:white; }
     #goal-panel:not(.expanded) #weekly-controls { width:100%; }
     #goal-panel:not(.expanded) #new-goal { width:100%; }
@@ -195,6 +196,8 @@
       #daily .daily-heading { margin:12px 0; gap:6px; }
       #daily h2 { font-size:1.2rem; }
       #daily h3 { font-size:1rem; }
+      #weekly-controls { gap:6px; }
+      #daily #weekly-controls .btn { padding:6px; font-size:.85rem; }
       .daily-nav { flex:1 0 auto; }
       .daily-nav>* { flex:auto; }
       #daily-week { min-width:0; grid-template-columns:repeat(7,minmax(0,1fr)); }
@@ -284,7 +287,10 @@
             <div class="daily-bar">
               <h3 id="goal-heading-text">本周计划</h3>
               <button class="btn" id="collapse-week" aria-controls="goal-panel">收起 ›</button>
-              <div id="weekly-controls"><button class="btn" id="new-goal">＋ 添加计划</button></div>
+              <div id="weekly-controls">
+                <button class="btn" id="copy-next-week">拷贝到下周</button>
+                <button class="btn" id="new-goal">＋ 添加计划</button>
+              </div>
             </div>
             <p>点空圈完成一次，点勾取消一次。<span id="time-caption">右侧为已完成 / 计划时长。</span></p>
             <div id="goal-list" class="goal-list"></div>
@@ -464,13 +470,34 @@
         }
         return plans;
       }
-      function updateGoals(items,message){
+      function updateGoals(items,message,destination=weekKey()){
         remember();
         const weeklyPlans={...state.weeklyPlans};
-        if(items.length)weeklyPlans[weekKey()]=items;
-        else delete weeklyPlans[weekKey()];
+        if(items.length)weeklyPlans[destination]=items;
+        else delete weeklyPlans[destination];
         state={...state,version:4,dailyPlans:state.dailyPlans??{},weeklyPlans};
         commit(message);
+      }
+      function copyToNextWeek(){
+        const destination=addDays(weekKey(),7);
+        if(!validDate(destination))return toast('下周超出可用日期范围');
+        const existing=state.weeklyPlans?.[destination]??[];
+        // 按出现次数匹配，保留同一周内有意安排的多个同名事项。
+        const keyOf=goal=>JSON.stringify([goal.category,goal.title]);
+        const remaining=new Map();
+        for(const goal of existing){
+          const key=keyOf(goal);
+          remaining.set(key,(remaining.get(key)??0)+1);
+        }
+        const copies=[];
+        for(const goal of goals()){
+          const key=keyOf(goal);
+          const matches=remaining.get(key);
+          if(matches)remaining.set(key,matches-1);
+          else copies.push({...goal,id:uid(),current:0});
+        }
+        if(!copies.length)return toast('下周已有全部事项，已保留原进度');
+        updateGoals([...existing,...copies],'已拷贝 '+copies.length+' 项到下周，可撤销',destination);
       }
       function openGoal(goal){
         editingGoal=goal;
@@ -585,6 +612,7 @@
       }
       function initGoals(){
         initCategories();
+        $('copy-next-week').onclick=copyToNextWeek;
         $('new-goal').onclick=()=>openGoal(null);
         $('close-goal').onclick=()=>$('goal-dialog').close();
         $('delete-goal').onclick=()=>{
@@ -750,6 +778,8 @@
       }
       const isComplete=goal=>goal.current===goal.target;
       function renderGoals(items){
+        $('copy-next-week').hidden=dailyMode;
+        $('copy-next-week').disabled=!items.length;
         const pending=items.filter(goal=>!isComplete(goal));
         const done=items.filter(isComplete);
         // Keep category subtotals visible on the last pending row when possible.
