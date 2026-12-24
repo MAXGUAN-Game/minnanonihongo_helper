@@ -50,7 +50,8 @@ const goal = z.object({
   title: z.string().max(80).refine(value => value.trim().length > 0),
   target: z.number().int().min(1).max(365),
   current: z.number().int().min(0).max(365),
-}).strict().refine(item => item.current <= item.target);
+  manual: z.number().int().positive().optional(),
+}).strict().refine(item => item.current <= item.target && (item.manual ?? 0) <= item.current);
 const weeklyPlans = z.record(
   z.iso.date().regex(/^[1-9]/).refine(date => new Date(date).getUTCDay() === 1),
   z.array(goal).refine(items => new Set(items.map(item => item.id)).size === items.length),

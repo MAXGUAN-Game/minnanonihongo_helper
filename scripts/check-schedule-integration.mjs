@@ -193,6 +193,56 @@ try {
   await ui('#done-goals-label').click();
   await expect(ui('#done-goals .goal-row')).toBeHidden();
   await expect(ui('#goal-list .goal-row')).toBeVisible();
+  // Old schedules can already contain two completed days but only one manual check.
+  const monday = '2026-12-21';
+  const goal = { id: 'words', category: 'jp', title: '单词', current: 1, target: 3, minutes: 15 };
+  const task = { sourceId: goal.id, title: '单词', done: true, starred: false, notes: '' };
+  const fixture = {
+    version: 4, activeWeek: monday, events: [], view: { filter: 'all', showRoutines: false },
+    weeklyPlans: { [monday]: [goal], '2026-12-28': [{ ...goal, current: 0 }] },
+    dailyPlans: {
+      [monday]: [
+        { ...task, id: 'mon' },
+        { ...task, id: 'independent', sourceId: undefined },
+      ],
+      '2026-12-22': [{ ...task, id: 'tue', title: '复习单词' }],
+      '2026-12-23': [{ ...task, id: 'wed', done: false }],
+    },
+  };
+  await page.clock.setFixedTime(new Date('2026-12-23T12:00:00'));
+  await page.evaluate(([name, value]) => localStorage.setItem(name, JSON.stringify(value)), [key, fixture]);
+  await page.reload();
+  await ui('#expand-week').click();
+  await expect(ui('.goal-count')).toHaveText('2 / 3 次');
+  await expect(ui('.goal-time')).toHaveText('30分钟 / 45分钟');
+  await ui('#task-list input').click();
+  await expect(ui('#done-goals .goal-count')).toHaveText('3 / 3 次');
+  await page.reload();
+  await ui('#expand-week').click();
+  await expect(checked).toHaveCount(3);
+  await ui('#done-list input').click();
+  await expect(checked).toHaveCount(2);
+  await checked.first().click();
+  await expect(checked).toHaveCount(2);
+  await ui('.circle').last().click();
+  await ui('#task-list input').click();
+  await expect(checked).toHaveCount(3);
+  await page.reload();
+  await ui('#expand-week').click();
+  await ui('#done-list input').click();
+  await expect(checked).toHaveCount(3);
+  await checked.first().click();
+  await expect(checked).toHaveCount(2);
+  await ui('#previous-day').click();
+  await ui('#done-list .task-name').click();
+  await ui('#delete-task').click();
+  await expect(checked).toHaveCount(1);
+  await ui('#daily-undo').click();
+  await expect(checked).toHaveCount(2);
+  await ui('#week-mode').click();
+  await expect(ui('.stat-total')).toContainText('2 / 3 次');
+  await ui('#next-week').click();
+  await expect(checked).toHaveCount(0);
   assert.deepEqual(errors, []);
   console.log('PASS weekly progress, validation, completion, weeks, editing, undo and backups');
 } finally {

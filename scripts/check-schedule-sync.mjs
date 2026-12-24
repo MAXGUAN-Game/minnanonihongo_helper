@@ -60,5 +60,15 @@ try {
   await one.page.reload();
   await one.page.locator('#done-list .task-name').filter({ hasText: '离线添加待办' }).waitFor();
   console.log('PASS offline daily retry and cross-device completion');
+  await one.page.locator('#pick-goal summary').click();
+  await one.page.locator('.choice').click();
+  await one.page.locator('#task-list input').click();
+  await one.page.getByText('已保存到服务器', { exact: true }).waitFor();
+  const saved = await (await fetch(origin + '/api/schedule')).json();
+  assert.equal(Object.values(saved.state.weeklyPlans).flat()[0].current, 1);
+  await two.page.reload();
+  await two.page.locator('#week-mode').click();
+  assert.equal(await two.page.locator('.goal-count').innerText(), '1 / 3 次');
+  console.log('PASS linked daily completion updates weekly progress across devices');
   await one.context.close(); await two.context.close();
 } finally { await browser?.close(); await app.close(); await rm(temporary, { recursive: true, force: true }); }

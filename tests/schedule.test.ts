@@ -89,6 +89,8 @@ describe('server schedule storage', () => {
         { '2026-12-28': [{ ...goal, minutes: 1441 }] },
         { '2026-12-28': [goal, goal] },
         { '2026-12-28': [{ ...goal, current: 4 }] },
+        { '2026-12-28': [{ ...goal, manual: 2 }] },
+        { '2026-12-28': [{ ...goal, manual: 0.5 }] },
         { '2026-12-28': [{ ...goal, target: 1.5 }] },
       ]) {
         expect((await save({ ...weekly, weeklyPlans }, latest)).statusCode).toBe(400);

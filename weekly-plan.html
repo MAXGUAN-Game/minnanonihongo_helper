@@ -449,6 +449,42 @@
       }
       const weekKey=()=>monday(parseDate(selectedDate));
       const goals=()=>state.weeklyPlans?.[weekKey()]??[];
+      function completedByGoal(week,dailyPlans){
+        const counts=new Map();
+        for(let day=0;day<7;day++){
+          for(const task of dailyPlans[addDays(week,day)]??[]){
+            if(task.done&&task.sourceId){
+              counts.set(task.sourceId,(counts.get(task.sourceId)??0)+1);
+            }
+          }
+        }
+        return counts;
+      }
+      function dailyCount(goal){
+        return completedByGoal(weekKey(),state.dailyPlans).get(goal.id)??0;
+      }
+      // 旧版手填次数可能已包含每日打卡。仅把超出的部分视为额外学习。
+      function reconcileGoal(goal,completed,previous=completed){
+        const manual=goal.manual??Math.max(0,goal.current-previous);
+        const updated={...goal,current:Math.min(goal.target,manual+completed)};
+        // 达标后继续打卡也要保留手填次数，以便取消打卡时还原。
+        if(manual>0&&manual+completed>goal.target)updated.manual=manual;
+        else delete updated.manual;
+        return updated;
+      }
+      function updateDailyPlans(dailyPlans){
+        const week=weekKey();
+        if(goals().length){
+          const previous=completedByGoal(week,state.dailyPlans);
+          const counts=completedByGoal(week,dailyPlans);
+          const items=goals().map(goal=>reconcileGoal(
+            goal,counts.get(goal.id)??0,previous.get(goal.id)??0
+          ));
+          state.weeklyPlans={...state.weeklyPlans,[week]:items};
+        }
+        state.version=Math.max(state.version,3);
+        state.dailyPlans=dailyPlans;
+      }
       const maxSessions=365;
       let editingGoal=null;
       function validateWeekly(plans){
@@ -464,7 +500,8 @@
               typeof goal.title!=='string'||!goal.title.trim()||goal.title.length>80||
               !Number.isInteger(goal.target)||goal.target<1||goal.target>maxSessions||
               !Number.isInteger(goal.current)||goal.current<0||goal.current>goal.target||
-              Object.keys(goal).some(key=>!['id','category','title','target','current','minutes'].includes(key)))invalid();
+              ('manual' in goal&&(!Number.isInteger(goal.manual)||goal.manual<1||goal.manual>goal.current))||
+              Object.keys(goal).some(key=>!['id','category','title','target','current','minutes','manual'].includes(key)))invalid();
             ids.add(goal.id);
           }
         }
@@ -494,7 +531,10 @@
           const key=keyOf(goal);
           const matches=remaining.get(key);
           if(matches)remaining.set(key,matches-1);
-          else copies.push({...goal,id:uid(),current:0});
+          else {
+            const {manual,...template}=goal;
+            copies.push({...template,id:uid(),current:0});
+          }
         }
         if(!copies.length)return toast('下周已有全部事项，已保留原进度');
         updateGoals([...existing,...copies],'已拷贝 '+copies.length+' 项到下周，可撤销',destination);
@@ -622,7 +662,7 @@
         $('goal-target').max=$('goal-current').max=String(maxSessions);
         $('goal-form').onsubmit=event=>{
           event.preventDefault();
-          const goal={
+          let goal={
             id:editingGoal?.id??uid(),category:$('goal-category').value,
             title:$('goal-title').value.trim(),target:$('goal-target').valueAsNumber,
             current:$('goal-current').valueAsNumber
@@ -632,6 +672,16 @@
             $('goal-error').textContent=!goal.title?'请填写事项。':'当前次数不能超过期望次数。';
             $('goal-error').hidden=false;
             return;
+          }
+          if(editingGoal){
+            const completed=dailyCount(goal);
+            if(goal.current===editingGoal.current){
+              goal=reconcileGoal({...goal,manual:editingGoal.manual},completed);
+            }else if(goal.current<Math.min(goal.target,completed)){
+              $('goal-error').textContent='本周每日清单已完成 '+completed+' 次，请先取消对应待办的勾选。';
+              $('goal-error').hidden=false;
+              return;
+            }
           }
           $('goal-dialog').close();
           updateGoals(editingGoal?goals().map(item=>item.id===goal.id?goal:item):[...goals(),goal]);
@@ -709,7 +759,9 @@
           circle.setAttribute('aria-label',goal.title+' 第 '+(index+1)+' 次，'+(checked?'取消一次':'完成一次'));
           circle.onclick=()=>{
             const current=goal.current+(checked?-1:1);
-            updateGoals(goals().map(item=>item===goal?{...item,current}:item));
+            if(checked&&current<dailyCount(goal))return toast('请在每日清单中取消对应待办的勾选');
+            const {manual,...plan}=goal;
+            updateGoals(goals().map(item=>item===goal?{...plan,current}:item));
             const updated=[...document.querySelectorAll('.goal-row')].find(node=>node.dataset.goalId===goal.id);
             const focusTarget=updated.classList.contains('complete')&&!$('done-goals').open
               ? $('done-goals-label') : updated.querySelectorAll('.circle')[index];
@@ -833,8 +885,7 @@
           dailyPlans[selectedDate]=current.length===remaining.length?[...current,item]:
             current.map(task=>task.id===item.id?item:task);
         }
-        state.version=Math.max(state.version,3);
-        state.dailyPlans=dailyPlans;
+        updateDailyPlans(dailyPlans);
         if($('task-dialog').open)$('task-dialog').close();
         commit(moving?'已移到 '+destination:undefined);
       }
@@ -973,8 +1024,9 @@
         $('delete-task').onclick=()=>{
           remember();
           const remaining=tasksOn(selectedDate).filter(task=>task.id!==editingTask.id);
-          state.dailyPlans={...state.dailyPlans};
-          if(remaining.length)state.dailyPlans[selectedDate]=remaining;else delete state.dailyPlans[selectedDate];
+          const dailyPlans={...state.dailyPlans};
+          if(remaining.length)dailyPlans[selectedDate]=remaining;else delete dailyPlans[selectedDate];
+          updateDailyPlans(dailyPlans);
           $('task-dialog').close();
           commit('待办已删除，可撤销');
         };
@@ -1012,7 +1064,13 @@
         if(raw.version<3&&'dailyPlans' in raw)invalidDaily();
         if(raw.version<4&&'weeklyPlans' in raw)invalidDaily();
         const dated=raw.version>=3?{version:raw.version,dailyPlans:validateDaily(raw.dailyPlans)}:{version:2};
-        if(raw.version===4)dated.weeklyPlans=validateWeekly(raw.weeklyPlans);
+        if(raw.version===4){
+          dated.weeklyPlans=validateWeekly(raw.weeklyPlans);
+          for(const [week,items] of Object.entries(dated.weeklyPlans)){
+            const counts=completedByGoal(week,dated.dailyPlans);
+            dated.weeklyPlans[week]=items.map(goal=>reconcileGoal(goal,counts.get(goal.id)??0));
+          }
+        }
         if('categoryNames' in raw){
           const names=raw.categoryNames;
           if(raw.version!==4||!names||typeof names!=='object'||Array.isArray(names)||
