@@ -243,6 +243,62 @@ try {
   await expect(ui('.stat-total')).toContainText('2 / 3 次');
   await ui('#next-week').click();
   await expect(checked).toHaveCount(0);
+  // A Sunday task can still point to the previous week's goal after moving to Monday.
+  const previous = '2026-12-14';
+  const grammar = { id: 'new', category: 'jp', title: '语法学习', current: 2, target: 5 };
+  const old = { ...grammar, id: 'old', current: 1 };
+  const lesson = { ...task, title: grammar.title, category: grammar.category, sourceId: grammar.id };
+  const week = {
+    ...fixture,
+    weeklyPlans: { [previous]: [old], [monday]: [grammar] },
+    dailyPlans: {
+      [monday]: [{ ...lesson, id: 'mon', sourceId: old.id }],
+      '2026-12-22': [{ ...lesson, id: 'tue' }],
+      '2026-12-24': [{ ...lesson, id: 'thu' }],
+      '2026-12-25': [{ ...lesson, id: 'fri', done: false }],
+    },
+  };
+  async function loadWeek(value, date = monday) {
+    await page.evaluate(([name, data]) => localStorage.setItem(name, JSON.stringify(data)), [key, value]);
+    await page.reload();
+    await ui('#daily-date').fill(date);
+    await ui('#expand-week').click();
+  }
+  await loadWeek(week);
+  await expect(ui('.goal-count')).toHaveText('3 / 5 次');
+  await ui('#done-list input').click();
+  await expect(ui('.goal-count')).toHaveText('2 / 5 次');
+  await ui('#daily-undo').click();
+  await expect(ui('.goal-count')).toHaveText('3 / 5 次');
+  await page.reload();
+  await ui('#week-mode').click();
+  await expect(ui('.goal-count')).toHaveText('3 / 5 次');
+  await ui('#prev-week').click();
+  await expect(ui('.goal-count')).toHaveText('1 / 5 次');
+
+  const sunday = '2026-12-20';
+  const pending = { ...lesson, id: 'sun', sourceId: old.id, done: false };
+  for (const copyLater of [false, true]) {
+    const weeklyPlans = { [previous]: [old] };
+    if (!copyLater) weeklyPlans[monday] = [{ ...grammar, current: 0 }];
+    await loadWeek({ ...week, weeklyPlans, dailyPlans: { [sunday]: [pending] } }, sunday);
+    await ui('#task-list .task-name').click();
+    await ui('#move-task').click();
+    if (copyLater) {
+      await ui('#week-mode').click();
+      await ui('#copy-next-week').click();
+      await ui('#daily-mode').click();
+    }
+    await ui('#next-day').click();
+    await ui('#task-list input').click();
+    await ui('#week-mode').click();
+    await expect(ui('.goal-count')).toHaveText('1 / 5 次');
+  }
+  await loadWeek({ ...week, weeklyPlans: { [previous]: [old], [monday]: [grammar, { ...grammar, id: 'duplicate', current: 0 }] } });
+  await expect(ui('.goal-count')).toHaveText(['2 / 5 次', '0 / 5 次']);
+  await loadWeek({ ...week, dailyPlans: { ...week.dailyPlans, [monday]: [...week.dailyPlans[monday], { ...lesson, id: 'existing' }] } });
+  await expect(ui('.goal-count')).toHaveText('3 / 5 次');
+  console.log('PASS cross-week history, undo, move before/after copy, duplicate names and same-day collisions');
   assert.deepEqual(errors, []);
   console.log('PASS weekly progress, validation, completion, weeks, editing, undo and backups');
 } finally {

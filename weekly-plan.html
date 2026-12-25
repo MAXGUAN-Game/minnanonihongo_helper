@@ -450,6 +450,32 @@
       }
       const weekKey=()=>monday(parseDate(selectedDate));
       const goals=()=>state.weeklyPlans?.[weekKey()]??[];
+      // 跨周移动会保留旧来源，拷贝周计划却会生成新 ID。只修复来源明确且唯一的关联。
+      function relinkTask(task,week,weeklyPlans){
+        const items=weeklyPlans?.[week];
+        if(!task.sourceId||!items||items.some(goal=>goal.id===task.sourceId))return task;
+        const matches=goal=>goal.category===task.category&&goal.title===task.title;
+        const candidates=items.filter(matches);
+        if(candidates.length!==1)return task;
+        const earlier=Object.entries(weeklyPlans).some(([date,plans])=>
+          date<week&&plans.some(goal=>goal.id===task.sourceId&&matches(goal)));
+        return earlier?{...task,sourceId:candidates[0].id}:task;
+      }
+      function reconcileWeek(week,weeklyPlans,dailyPlans){
+        for(let day=0;day<7;day++){
+          const date=addDays(week,day),tasks=dailyPlans[date];
+          if(!tasks)continue;
+          const used=new Set(tasks.map(task=>task.sourceId));
+          dailyPlans[date]=tasks.map(task=>{
+            const linked=relinkTask(task,week,weeklyPlans);
+            if(used.has(linked.sourceId))return task;
+            used.add(linked.sourceId);
+            return linked;
+          });
+        }
+        const counts=completedByGoal(week,dailyPlans);
+        weeklyPlans[week]=weeklyPlans[week].map(goal=>reconcileGoal(goal,counts.get(goal.id)??0));
+      }
       function completedByGoal(week,dailyPlans){
         const counts=new Map();
         for(let day=0;day<7;day++){
@@ -513,7 +539,9 @@
         const weeklyPlans={...state.weeklyPlans};
         if(items.length)weeklyPlans[destination]=items;
         else delete weeklyPlans[destination];
-        state={...state,version:4,dailyPlans:state.dailyPlans??{},weeklyPlans};
+        const dailyPlans={...state.dailyPlans};
+        if(items.length)reconcileWeek(destination,weeklyPlans,dailyPlans);
+        state={...state,version:4,dailyPlans,weeklyPlans};
         commit(message);
       }
       function copyToNextWeek(){
@@ -884,6 +912,7 @@
         const moving=destination!==selectedDate;
         if(!validDate(destination))return;
         const remaining=tasksOn(selectedDate).filter(task=>task.id!==item.id);
+        if(moving)item=relinkTask(item,monday(parseDate(destination)),state.weeklyPlans);
         if(moving&&item.sourceId&&tasksOn(destination).some(task=>task.sourceId===item.sourceId)){
           $('task-error').textContent='次日已有这项来源相同的待办，原待办已保留。';
           $('task-error').hidden=false;
@@ -1090,9 +1119,8 @@
         const dated=raw.version>=3?{version:raw.version,dailyPlans:validateDaily(raw.dailyPlans)}:{version:2};
         if(raw.version===4){
           dated.weeklyPlans=validateWeekly(raw.weeklyPlans);
-          for(const [week,items] of Object.entries(dated.weeklyPlans)){
-            const counts=completedByGoal(week,dated.dailyPlans);
-            dated.weeklyPlans[week]=items.map(goal=>reconcileGoal(goal,counts.get(goal.id)??0));
+          for(const week of Object.keys(dated.weeklyPlans)){
+            reconcileWeek(week,dated.weeklyPlans,dated.dailyPlans);
           }
         }
         if('categoryNames' in raw){
