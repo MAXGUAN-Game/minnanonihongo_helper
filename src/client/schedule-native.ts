@@ -3,7 +3,7 @@ import theme from './schedule-theme.css?raw';
 import layout from './schedule-native.css?raw';
 
 /** Host the same daily and weekly planner as the standalone page, using the app's storage. */
-export function mountSchedule(host: HTMLElement, storage: Pick<Storage, 'getItem' | 'setItem'> = localStorage) {
+export function mountSchedule(host: HTMLElement, setMatrix: (active: boolean) => void, storage: Pick<Storage, 'getItem' | 'setItem'> = localStorage) {
   const parsed = new DOMParser().parseFromString(source, 'text/html');
   const engine = parsed.querySelector('script')!.textContent!;
   const styles = [parsed.querySelector('style')!.textContent, theme, layout].join('\n')
@@ -17,8 +17,8 @@ export function mountSchedule(host: HTMLElement, storage: Pick<Storage, 'getItem
     createElement: document.createElement.bind(document),
     body: root.querySelector('.schedule-document'),
   };
-  const start = new Function('document', 'localStorage', 'remote', 'return ' + engine.trim());
-  const dispose = start(scope, storage, storage !== localStorage) as () => void;
+  const start = new Function('document', 'localStorage', 'remote', 'setMatrix', 'return ' + engine.trim());
+  const dispose = start(scope, storage, storage !== localStorage, setMatrix) as () => void;
   return () => {
     dispose();
     root.replaceChildren();

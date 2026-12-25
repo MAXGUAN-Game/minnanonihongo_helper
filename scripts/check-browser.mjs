@@ -70,7 +70,7 @@ try {
     await route('review/minna'); await page.getByRole('heading', { name: '大家的日本语', exact: true }).waitFor();
     await route('lessons'); await page.locator('.course-card').first().waitFor();
     assert.equal(await page.title(), 'スーパーミンナノニホンゴ');
-    for (const name of ['50课地图','专项练习','综合练习','复习','日程表','渡过烈火的贤人','设置']) {
+    for (const name of ['50课地图','专项练习','综合练习','复习','日程表','设置']) {
       assert.equal(await page.locator('.sidebar nav').getByRole('button',{name,exact:true}).count(),1);
     }
     for (const label of ['今天学什么', '复习卡点', '听讲解']) assert.equal(await page.getByRole('button', { name: label, exact: true }).count(), 0);

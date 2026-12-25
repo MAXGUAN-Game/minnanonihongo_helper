@@ -39,8 +39,8 @@ export function registerRoadmap(app: FastifyInstance, dataDir: string) {
       const current = await read();
       const revision = createHash('sha256').update(JSON.stringify(input.state)).digest('hex');
       if (current.revision === revision) return current;
-      if (current.revision !== input.revision) {
-        throw new ApiError(409, 'ROADMAP_CONFLICT', '其他设备已更新学习路线进度，请刷新后重试。');
+      if (current.revision !== input.revision || (current.state?.version === 2 && input.state.version === 1)) {
+        throw new ApiError(409, 'ROADMAP_CONFLICT', '四象限已有更新，请刷新后重试。');
       }
       const temporary = `${filename}.${randomUUID()}.tmp`;
       try {

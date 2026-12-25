@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Roadmap } from './Roadmap';
 import { mountSchedule } from './schedule-native';
 import { useTranslation } from './preferences';
 import { openScheduleSync } from './schedule-sync';
@@ -6,6 +7,7 @@ import { openScheduleSync } from './schedule-sync';
 export function Schedule({ largeText, remote = false }: { largeText: boolean; remote?: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   const t = useTranslation();
+  const [matrix, setMatrix] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [loading, setLoading] = useState(remote);
   const [attempt, setAttempt] = useState(0);
@@ -18,7 +20,7 @@ export function Schedule({ largeText, remote = false }: { largeText: boolean; re
       try {
         if (remote) sync = await openScheduleSync();
         if (canceled || !host.current) { sync?.dispose(); return; }
-        dispose = mountSchedule(host.current, sync?.storage);
+        dispose = mountSchedule(host.current, setMatrix, sync?.storage);
         sync?.setStatusListener((message, error) => {
           const root = host.current?.shadowRoot;
           const status = root?.querySelector<HTMLElement>('#save-status');
@@ -42,6 +44,7 @@ export function Schedule({ largeText, remote = false }: { largeText: boolean; re
     <h1 className="schedule-route-title" tabIndex={-1}>{t('日程表', 'スケジュール', 'Schedule')}</h1>
     {loading && <p role="status">{t('正在读取服务器日程…', 'スケジュールを読み込み中…', 'Loading your schedule…')}</p>}
     {loadError && <div role="alert">{loadError}<button className="tool-button" onClick={() => setAttempt(value => value + 1)}>{t('重试', '再試行', 'Retry')}</button></div>}
-    <div ref={host} className={`schedule-native${largeText ? ' large-text' : ''}`} aria-label={t('每日清单与每周计划', '毎日のリストと週間プラン', 'Daily tasks and weekly plans')}/>
+    <div ref={host} className={`schedule-native${largeText ? ' large-text' : ''}`} aria-label={t('每日清单、每周计划与四象限', '毎日・週間・優先度', 'Daily, weekly and priority matrix')}/>
+    {matrix && <Roadmap remote={remote}/>}
   </section>;
 }

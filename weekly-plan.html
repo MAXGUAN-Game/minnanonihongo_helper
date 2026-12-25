@@ -248,6 +248,7 @@
           <div id="plan-switch" role="group" aria-label="日程视图">
             <button id="daily-mode" aria-pressed="true">每日清单</button>
             <button id="week-mode" aria-pressed="false">每周计划</button>
+            <button id="matrix-mode" aria-pressed="false" hidden>四象限</button>
           </div>
           <div class="top-actions"><span id="save-status" class="status" role="status">保存在当前浏览器</span><button class="btn ghost" id="export-btn" type="button">导出备份</button><button class="btn ghost" id="import-btn" type="button">导入</button><input id="import-file" type="file" accept="application/json,.json" hidden></div>
         </div>
@@ -813,9 +814,12 @@
           choices.append(add);
         }
       }
+      let matrixMode=false;
       function render(){
-        $('daily-mode').setAttribute('aria-pressed',String(dailyMode));
-        $('week-mode').setAttribute('aria-pressed',String(!dailyMode));
+        $('matrix-mode').setAttribute('aria-pressed',String(matrixMode));
+        $('daily').classList.toggle('matrix-mode',matrixMode);
+        $('daily-mode').setAttribute('aria-pressed',String(!matrixMode&&dailyMode));
+        $('week-mode').setAttribute('aria-pressed',String(!matrixMode&&!dailyMode));
         for(const node of document.querySelectorAll('[data-daily]'))node.hidden=!dailyMode;
         $('weekly-heading').hidden=dailyMode;
         $('weekly-heading').querySelector('h2').textContent=weekLabel();
@@ -845,7 +849,17 @@
         $('done-goal-list').replaceChildren(...done.map(card));
         $('goal-total').replaceChildren(...(!dailyMode&&items.length?[weekTotal(summary.total)]:[]));
       }
-      function switchMode(daily){dailyMode=daily;render();}
+      function switchMode(daily,matrix=false){
+        dailyMode=daily;
+        matrixMode=matrix;
+        if(typeof setMatrix==='function')setMatrix(matrix);
+        render();
+      }
+      function followRoute(){
+        if(typeof setMatrix!=='function')return;
+        const matrix=location.hash==='#roadmap'||location.hash==='#schedule/matrix';
+        if(matrix!==matrixMode)switchMode(true,matrix);
+      }
       function remember(){
         history.push({state:{...state},selectedDate,dailyMode});
         if(history.length>20)history.shift();
@@ -1006,8 +1020,18 @@
       function initDaily() {
         watchDay();
         window.addEventListener('focus',watchDay);
-        $('daily-mode').onclick=()=>switchMode(true);
-        $('week-mode').onclick=()=>switchMode(false);
+        if(typeof setMatrix==='function'){
+          $('matrix-mode').hidden=false;
+          $('matrix-mode').onclick=()=>{location.hash='schedule/matrix';};
+          window.addEventListener('hashchange',followRoute);
+          followRoute();
+        }
+        for(const daily of [true,false]){
+          $(daily?'daily-mode':'week-mode').onclick=()=>{
+            if(matrixMode)location.hash='schedule';
+            switchMode(daily);
+          };
+        }
         $('today').onclick=()=>selectDate(todayKey());
         $('tomorrow').onclick=()=>selectDate(addDays(todayKey(),1));
         $('previous-day').onclick=()=>selectDate(addDays(selectedDate,-1));
@@ -1130,14 +1154,14 @@
         finally { input.value=''; }
       });
       function keyboardUndo(event){
-        if(event.defaultPrevented||event.target.closest?.('input,textarea,select')||$('goal-dialog').open||$('task-dialog').open)return;
+        if(matrixMode||event.defaultPrevented||event.target.closest?.('input,textarea,select')||$('goal-dialog').open||$('task-dialog').open)return;
         if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='z'&&!event.shiftKey){
           event.preventDefault();undo();
         }
       }
       $('daily').addEventListener('keydown',keyboardUndo);
       load();initDaily();render();
-      return ()=>{clearTimeout(dayTimer);clearTimeout(toastTimer);window.removeEventListener('focus',watchDay);};
+      return ()=>{clearTimeout(dayTimer);clearTimeout(toastTimer);window.removeEventListener('focus',watchDay);window.removeEventListener('hashchange',followRoute);};
     })();
   </script>
 </body>

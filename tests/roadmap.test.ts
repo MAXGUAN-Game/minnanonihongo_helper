@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { mkdtemp, rm, writeFile, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { toMatrix } from '../src/client/matrix';
 import { buildApp } from '../src/server/app';
 import { deploymentConfig } from '../src/server/deployment';
 import { authEnvironment } from './auth-fixture';
@@ -108,6 +109,18 @@ describe('server roadmap storage', () => {
         payload: { revision: saved.revision, state: latest.state },
       });
       expect(retry.statusCode).toBe(200);
+
+      const matrix = toMatrix(latest.state);
+      const put = (revision: string, state: object) => app.inject({
+        method: 'PUT', url: '/api/roadmap', headers, payload: { revision, state },
+      });
+      const migrated = await put(latest.revision, matrix);
+      expect(migrated.statusCode).toBe(200);
+      const revision = migrated.json().revision;
+      expect((await put(revision, state)).statusCode).toBe(409);
+      expect((await put(revision, { ...matrix, items: [...matrix.items, matrix.items[0]] })).statusCode).toBe(400);
+      expect((await put(revision, { ...matrix, items: [{ id: 'bad', quadrant: 'invalid' }] })).statusCode).toBe(400);
+      expect((await app.inject({ url: '/api/roadmap', headers })).json()).toEqual(migrated.json());
     } finally {
       await app.close();
       await rm(temporary, { recursive: true, force: true });
@@ -154,6 +167,12 @@ describe('TA learning roadmap content', () => {
       ...OFF_WORK_TRACK.modules.flatMap(module => module.items.map(item => item.id)),
       ...STARTUP_CHECKLIST.map(item => item.id),
     ];
+    const matrix = toMatrix(state);
+    expect(matrix.items).toHaveLength(37);
+    expect(matrix.items.map(item => item.id).sort()).toEqual(allIds.sort());
+    expect(matrix.completedIds).toEqual(state.completedIds);
+    const edited = { ...matrix, items: matrix.items.slice(1) };
+    expect(toMatrix(edited)).toEqual(edited);
     expect(new Set(allIds).size).toBe(allIds.length);
     for (const legacyId of ['mod-csharp-1', 'mod-csharp-6', 'mod-art-1', 'mod-art-7', 'mod-deep-1', 'mod-deep-5', 'start-p0-csharp']) {
       expect(allIds).toContain(legacyId);

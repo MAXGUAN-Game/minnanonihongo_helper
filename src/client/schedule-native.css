@@ -12,3 +12,12 @@ dialog { max-height:calc(100dvh - 32px); overflow-y:auto; }
   .form-body { padding:0 16px 16px; }
   .dialog-footer { padding:12px 16px; }
 }
+#daily.matrix-mode > :not(.daily-bar), #daily.matrix-mode .top-actions { display:none; }
+@media(max-width:600px) {
+  #daily > .daily-bar { grid-template-columns:1fr auto auto; }
+  #plan-switch { grid-column:1/-1; justify-self:stretch; }
+  #plan-switch button { flex:1; }
+  #daily .status { grid-column:1; grid-row:2; }
+}
+@media print { #daily.matrix-mode { display:none; } }
+#daily.matrix-mode { padding-bottom:0; }

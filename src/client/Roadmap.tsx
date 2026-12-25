@@ -1,485 +1,155 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Briefcase, ChevronDown, Palette, Printer, RotateCcw } from 'lucide-react';
-import { api, ClientApiError } from './api';
-import { usePreferences } from './preferences';
-import type { Locale } from './localization';
-import type { RoadmapDocument, RoadmapState } from '../shared/roadmap';
-import {
-  ALL_TRACKS,
-  OFF_WORK_TRACK,
-  REVIEW_PRINCIPLE,
-  ROADMAP_PAGE_TITLE,
-  ROADMAP_UI,
-  STARTUP_CHECKLIST,
-  WORK_TRACK,
-  type LocalizedText,
-  type RoadmapModule,
-  type RoadmapTrack,
-  type TextPart,
-} from './roadmap-data';
+import { useRef, useState } from 'react';
+import { ArrowUpRight, CalendarDays, Check, Clock3, Coffee, Pencil, Plus, Printer, Search, X } from 'lucide-react';
+import { quadrants, type MatrixItem } from '../shared/roadmap';
+import { displayItem } from './matrix';
+import { usePreferences, useTranslation } from './preferences';
+import { ROADMAP_UI } from './roadmap-data';
+import { useMatrix } from './useMatrix';
 
-const LOCAL_STORAGE_KEY = 'ta-roadmap-progress-v1';
+const icons = { do: Clock3, plan: CalendarDays, delegate: ArrowUpRight, drop: Coffee };
+const previewSize = 5;
 
-type SyncPhase = 'loading' | 'local' | 'saved' | 'saving' | 'unsynced' | 'pending' | 'conflict';
-
-function readLocalCompleted(): string[] {
-  try {
-    const raw = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY) || 'null');
-    if (Array.isArray(raw)) return raw.filter((item): item is string => typeof item === 'string');
-    if (raw && Array.isArray(raw.completedIds)) {
-      return raw.completedIds.filter((item: unknown): item is string => typeof item === 'string');
-    }
-  } catch { /* Storage can be unavailable in private browsing. */ }
-  return [];
-}
-
-function writeLocalCompleted(ids: string[]) {
-  try {
-    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify({ version: 1, completedIds: ids }));
-  } catch { /* Ignore storage quota/privacy failures. */ }
-}
-
-function pick(text: LocalizedText, locale: Locale): string {
-  return text[locale] ?? text['zh-CN'];
-}
-
-function renderParts(parts: TextPart[], locale: Locale) {
-  return parts.map((part, index) => {
-    if ('href' in part) {
-      return (
-        <a
-          key={part.href + index}
-          href={part.href}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="roadmap-link"
-        >
-          {pick(part.label, locale)}
-        </a>
-      );
-    }
-    return <React.Fragment key={index}>{pick(part, locale)}</React.Fragment>;
-  });
-}
-
-function ModuleAccordion({
-  module,
-  locale,
-  expanded,
-  onToggleExpand,
-  completed,
-  onToggleItem,
-}: {
-  module: RoadmapModule;
-  locale: Locale;
-  expanded: boolean;
-  onToggleExpand: (id: string) => void;
-  completed: Set<string>;
-  onToggleItem: (id: string) => void;
-}) {
-  const doneCount = module.items.filter(item => completed.has(item.id)).length;
-  const totalCount = module.items.length;
-  const allDone = totalCount > 0 && doneCount === totalCount;
-  const panelId = `roadmap-panel-${module.id}`;
-
-  return (
-    <div className={`roadmap-module${expanded ? ' is-open' : ''}${allDone ? ' is-complete' : ''}`}>
-      <button
-        type="button"
-        className="roadmap-module-trigger"
-        aria-expanded={expanded}
-        aria-controls={panelId}
-        onClick={() => onToggleExpand(module.id)}
-      >
-        <span className="roadmap-module-main">
-          <span className="roadmap-module-title">{pick(module.title, locale)}</span>
-          <span className={`roadmap-tag tone-${module.tone}`}>{pick(module.tag, locale)}</span>
-          {module.allocation && <span className="roadmap-alloc-chip">{module.allocation}</span>}
-        </span>
-        <span className="roadmap-module-meta">
-          <span className="roadmap-ratio">{doneCount} / {totalCount}</span>
-          <ChevronDown size={17} className="roadmap-chevron" aria-hidden="true"/>
-        </span>
-      </button>
-
-      {expanded && (
-        <div id={panelId} className="roadmap-module-body">
-          <p className="roadmap-module-goal">{pick(module.goal, locale)}</p>
-          <ul className="roadmap-item-list">
-            {module.items.map(item => {
-              const done = completed.has(item.id);
-              return (
-                <li key={item.id} className={`roadmap-item${done ? ' is-done' : ''}`}>
-                  <label className="roadmap-item-label">
-                    <input
-                      type="checkbox"
-                      checked={done}
-                      onChange={() => onToggleItem(item.id)}
-                    />
-                    <span className="roadmap-item-content">
-                      <span className="roadmap-item-title">{pick(item.title, locale)}</span>
-                      {item.resources && item.resources.length > 0 && (
-                        <span className="roadmap-item-resources">{renderParts(item.resources, locale)}</span>
-                      )}
-                      <span className="roadmap-item-focus">{pick(item.focus, locale)}</span>
-                      {item.deliverable && (
-                        <span className="roadmap-item-deliverable">
-                          <strong>{pick(ROADMAP_UI.deliverableLabel, locale)}</strong>
-                          {pick(item.deliverable, locale)}
-                        </span>
-                      )}
-                    </span>
-                  </label>
-                </li>
-              );
-            })}
-          </ul>
-          {module.practice && (
-            <div className="roadmap-detail-block">
-              <h4>{pick(module.practice.title, locale)}</h4>
-              <p>{pick(module.practice.body, locale)}</p>
-            </div>
-          )}
-          {module.acceptance && (
-            <div className="roadmap-note">
-              <strong>{pick(module.acceptance.title, locale)}{locale === 'en-US' ? ': ' : '：'}</strong>
-              {pick(module.acceptance.body, locale)}
-            </div>
-          )}
-          {module.footnote && <p className="roadmap-footnote">{pick(module.footnote, locale)}</p>}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function TrackColumn({
-  track,
-  locale,
-  expandedIds,
-  onToggleExpand,
-  completed,
-  onToggleItem,
-}: {
-  track: RoadmapTrack;
-  locale: Locale;
-  expandedIds: Set<string>;
-  onToggleExpand: (id: string) => void;
-  completed: Set<string>;
-  onToggleItem: (id: string) => void;
-}) {
-  const trackItems = track.modules.flatMap(module => module.items);
-  const doneCount = trackItems.filter(item => completed.has(item.id)).length;
-  const Icon = track.id === 'work' ? Briefcase : Palette;
-
-  return (
-    <section className="roadmap-track" aria-labelledby={`track-heading-${track.id}`}>
-      <header className="roadmap-track-head">
-        <div className="roadmap-track-icon" aria-hidden="true">
-          <Icon size={20} strokeWidth={1.8}/>
-        </div>
-        <div className="roadmap-track-heading-row">
-          <div>
-            <h2 id={`track-heading-${track.id}`}>{pick(track.title, locale)}</h2>
-            <p className="roadmap-track-subtitle">{pick(track.subtitle, locale)}</p>
-          </div>
-          <span className="roadmap-track-count">{doneCount} / {trackItems.length}</span>
-        </div>
-
-        {track.allocation && (
-          <div className="roadmap-allocation">
-            <div
-              className="roadmap-bar"
-              role="img"
-              aria-label={track.allocationAria ? pick(track.allocationAria, locale) : undefined}
-            >
-              {track.allocation.map(segment => (
-                <span
-                  key={segment.token}
-                  style={{ flexBasis: `${segment.percent}%`, background: segment.token }}
-                />
-              ))}
-            </div>
-            <div className="roadmap-legend">
-              {track.allocation.map(segment => (
-                <span key={segment.token} className="roadmap-legend-item">
-                  <span className="roadmap-swatch" style={{ background: segment.token }} aria-hidden="true"/>
-                  {pick(segment.label, locale)}
-                </span>
-              ))}
-            </div>
-            {track.allocationNote && <p className="roadmap-footnote">{pick(track.allocationNote, locale)}</p>}
-          </div>
-        )}
-      </header>
-
-      <div className="roadmap-module-list">
-        {track.modules.map(module => (
-          <ModuleAccordion
-            key={module.id}
-            module={module}
-            locale={locale}
-            expanded={expandedIds.has(module.id)}
-            onToggleExpand={onToggleExpand}
-            completed={completed}
-            onToggleItem={onToggleItem}
-          />
-        ))}
-      </div>
-
-      {track.footnote && <p className="roadmap-track-foot">{pick(track.footnote, locale)}</p>}
-    </section>
-  );
-}
-
-function syncPhaseLabel(phase: SyncPhase, locale: Locale): string {
-  switch (phase) {
-    case 'loading': return pick(ROADMAP_UI.loadingStatus, locale);
-    case 'local': return pick(ROADMAP_UI.savedLocal, locale);
-    case 'saved': return pick(ROADMAP_UI.savedServer, locale);
-    case 'saving': return pick(ROADMAP_UI.savingServer, locale);
-    case 'unsynced': return pick(ROADMAP_UI.unsynced, locale);
-    case 'pending': return pick(ROADMAP_UI.pendingSync, locale);
-    case 'conflict': return pick(ROADMAP_UI.conflict, locale);
-  }
-}
-
-export function Roadmap({ remote = false }: { remote?: boolean }) {
+export function Roadmap({ remote }: { remote: boolean }) {
   const { locale } = usePreferences();
-  const [completedIds, setCompletedIds] = useState<string[]>(() => (remote ? [] : readLocalCompleted()));
-  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
-  const [loading, setLoading] = useState(remote);
-  const [syncPhase, setSyncPhase] = useState<SyncPhase>(remote ? 'loading' : 'local');
-  const [syncError, setSyncError] = useState('');
-  const [conflict, setConflict] = useState(false);
+  const t = useTranslation();
+  const { board, save, phase, retry } = useMatrix(remote);
+  const [query, setQuery] = useState('');
+  const [hideDone, setHideDone] = useState(false);
+  const [expanded, setExpanded] = useState<string[]>([]);
+  const [editing, setEditing] = useState<MatrixItem>();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const names = {
+    do: t('重要且紧急', '重要・緊急', 'Important & urgent'),
+    plan: t('重要不紧急', '重要・非緊急', 'Important, not urgent'),
+    delegate: t('紧急不重要', '緊急・非重要', 'Urgent, not important'),
+    drop: t('不重要不紧急', '非重要・非緊急', 'Neither important nor urgent'),
+  };
+  const actions = {
+    do: t('立即处理', '今すぐ実行', 'Do now'),
+    plan: t('安排时间', '計画する', 'Schedule'),
+    delegate: t('委托他人', '任せる', 'Delegate'),
+    drop: t('暂缓或舍弃', '保留・削除', 'Defer or drop'),
+  };
+  const refresh = <button onClick={() => location.reload()}>{ROADMAP_UI.refreshSync[locale]}</button>;
+  if (!board) return phase === 'unavailable'
+    ? <p role="alert">{t('无法读取四象限，原记录已保留。', '読み込みに失敗しました。', 'Cannot load the matrix.')}{refresh}</p>
+    : <p role="status">{ROADMAP_UI.loadingStatus[locale]}</p>;
 
-  const revisionRef = useRef<string | null>(null);
-  const queuedRef = useRef<string[] | null>(null);
-  const flushingRef = useRef(false);
-  const mountedRef = useRef(true);
-  const localeRef = useRef<Locale>(locale);
-  localeRef.current = locale;
+  const completed = new Set(board.completedIds);
+  const tasks = board.items.map(item => displayItem(item, locale));
+  const done = tasks.filter(item => completed.has(item.id)).length;
+  const current = editing && displayItem(editing, locale);
+  const existing = board.items.some(item => item.id === editing?.id);
+  const blocked = phase === 'conflict' || phase === 'failed';
+  const status = phase === 'saving' ? ROADMAP_UI.savingServer : remote ? ROADMAP_UI.savedServer : ROADMAP_UI.savedLocal;
+  const search = query.trim().toLowerCase();
+  const add = t('添加事项', '項目を追加', 'Add item');
+  const edit = t('编辑事项', '項目を編集', 'Edit item');
 
-  const loadRemote = useCallback(async () => {
-    if (!remote) return;
-    setLoading(true);
-    setSyncError('');
-    setConflict(false);
-    setSyncPhase('loading');
-    try {
-      const doc = await api<RoadmapDocument>('/roadmap');
-      if (!mountedRef.current) return;
-      revisionRef.current = doc.revision;
-      const ids = doc.state?.completedIds ?? [];
-      setCompletedIds(ids);
-      writeLocalCompleted(ids);
-      setSyncPhase('saved');
-    } catch (error) {
-      if (!mountedRef.current) return;
-      const fallback = readLocalCompleted();
-      setCompletedIds(fallback);
-      setSyncError(error instanceof Error ? error.message : pick(ROADMAP_UI.loadErrorFallback, localeRef.current));
-      setSyncPhase('unsynced');
-    } finally {
-      if (mountedRef.current) setLoading(false);
-    }
-  }, [remote]);
+  function open(item: MatrixItem) {
+    setEditing(item);
+    dialog.current?.showModal();
+  }
 
-  const flushRemote = useCallback(async () => {
-    if (!remote || flushingRef.current || !queuedRef.current) return;
-    flushingRef.current = true;
-    try {
-      while (queuedRef.current) {
-        const nextIds = queuedRef.current;
-        queuedRef.current = null;
-        if (mountedRef.current) {
-          setSyncPhase('saving');
-          setSyncError('');
-        }
-        try {
-          const state: RoadmapState = {
-            version: 1,
-            completedIds: nextIds,
-            updatedAt: new Date().toISOString(),
-          };
-          const saved = await api<RoadmapDocument>('/roadmap', {
-            method: 'PUT',
-            body: JSON.stringify({ revision: revisionRef.current, state }),
-          });
-          revisionRef.current = saved.revision;
-        } catch (error) {
-          if (!queuedRef.current) queuedRef.current = nextIds;
-          if (mountedRef.current) {
-            const isConflict = error instanceof ClientApiError && error.status === 409;
-            setConflict(isConflict);
-            setSyncError(
-              isConflict
-                ? error.message
-                : pick(ROADMAP_UI.offlineRetry, localeRef.current),
-            );
-            setSyncPhase(isConflict ? 'conflict' : 'pending');
-          }
-          return;
-        }
-      }
-      if (mountedRef.current) {
-        setConflict(false);
-        setSyncError('');
-        setSyncPhase('saved');
-      }
-    } finally {
-      flushingRef.current = false;
-    }
-  }, [remote]);
-
-  useEffect(() => {
-    mountedRef.current = true;
-    if (remote) void loadRemote();
-    const onOnline = () => {
-      if (remote && queuedRef.current && !conflict) void flushRemote();
-    };
-    window.addEventListener('online', onOnline);
-    return () => {
-      mountedRef.current = false;
-      window.removeEventListener('online', onOnline);
-    };
-  }, [remote, loadRemote, flushRemote, conflict]);
-
-  const toggleItem = useCallback((id: string) => {
-    setCompletedIds(previous => {
-      const next = previous.includes(id) ? previous.filter(item => item !== id) : [...previous, id];
-      writeLocalCompleted(next);
-      if (remote) {
-        queuedRef.current = next;
-        if (!conflict) void flushRemote();
-      } else {
-        setSyncPhase('local');
-      }
-      return next;
-    });
-  }, [remote, conflict, flushRemote]);
-
-  const allModuleIds = ALL_TRACKS.flatMap(track => track.modules.map(module => module.id));
-  const allExpanded = allModuleIds.every(id => expandedIds.has(id));
-
-  const toggleExpand = useCallback((id: string) => {
-    setExpandedIds(previous => {
-      const next = new Set(previous);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }, []);
-
-  const toggleExpandAll = useCallback(() => {
-    setExpandedIds(previous =>
-      allModuleIds.every(id => previous.has(id)) ? new Set() : new Set(allModuleIds),
-    );
-  }, [allModuleIds]);
-
-  const completed = new Set(completedIds);
-  const allItemIds = [
-    ...WORK_TRACK.modules.flatMap(module => module.items.map(item => item.id)),
-    ...OFF_WORK_TRACK.modules.flatMap(module => module.items.map(item => item.id)),
-    ...STARTUP_CHECKLIST.map(item => item.id),
-  ];
-  const totalDone = allItemIds.filter(id => completed.has(id)).length;
-  const startupDone = STARTUP_CHECKLIST.filter(item => completed.has(item.id)).length;
-
-  return (
-    <div className="roadmap-page">
-      <header className="roadmap-toolbar">
-        <div className="roadmap-toolbar-title">
-          <h1 tabIndex={-1}>{pick(ROADMAP_PAGE_TITLE, locale)}</h1>
-          <span className="roadmap-summary-count" role="status">
-            {pick(ROADMAP_UI.completed(totalDone, allItemIds.length), locale)}
-          </span>
-          <span className="roadmap-sync-text">{syncPhaseLabel(syncPhase, locale)}</span>
-        </div>
-        <div className="roadmap-toolbar-actions">
-          <button
-            type="button"
-            className="roadmap-action-btn"
-            onClick={toggleExpandAll}
-          >
-            {pick(allExpanded ? ROADMAP_UI.collapseAll : ROADMAP_UI.expandAll, locale)}
-          </button>
-          <button
-            type="button"
-            className="roadmap-action-btn is-ghost"
-            onClick={() => window.print()}
-          >
-            <Printer size={15} aria-hidden="true"/>
-            {pick(ROADMAP_UI.print, locale)}
-          </button>
-        </div>
-      </header>
-
-      {syncError && (
-        <div role="alert" className="roadmap-alert">
-          <span>{syncError}</span>
-          <button type="button" className="roadmap-action-btn" onClick={() => void loadRemote()}>
-            <RotateCcw size={15} aria-hidden="true"/>
-            {pick(ROADMAP_UI.refreshSync, locale)}
-          </button>
-        </div>
-      )}
-
-      {loading && (
-        <div className="roadmap-skeleton" role="status" aria-label={pick(ROADMAP_UI.loadingAria, locale)}>
-          <div className="roadmap-skeleton-col"/>
-          <div className="roadmap-skeleton-col"/>
-        </div>
-      )}
-
-      <div className="roadmap-columns">
-        <TrackColumn
-          track={WORK_TRACK}
-          locale={locale}
-          expandedIds={expandedIds}
-          onToggleExpand={toggleExpand}
-          completed={completed}
-          onToggleItem={toggleItem}
-        />
-        <TrackColumn
-          track={OFF_WORK_TRACK}
-          locale={locale}
-          expandedIds={expandedIds}
-          onToggleExpand={toggleExpand}
-          completed={completed}
-          onToggleItem={toggleItem}
-        />
+  return <section className="matrix" aria-labelledby="matrix-title">
+    <div className="matrix-tools" id="matrix-tools">
+      <h2 id="matrix-title">{t('优先级四象限', '優先度マトリクス', 'Priority matrix')}</h2>
+      <span className="mx-count">{ROADMAP_UI.completed(done, tasks.length)[locale]}</span>
+      <small role="status">{blocked ? ROADMAP_UI.unsynced[locale] : status[locale]}</small>
+      <div className="mx-filters">
+        <label className="mx-search"><Search size={16}/><input type="search" value={query}
+          placeholder={t('搜索事项或分类', '項目を検索', 'Search items')}
+          aria-label={t('搜索事项', '検索', 'Search')} onChange={event => setQuery(event.target.value)}/></label>
+        <button aria-pressed={hideDone} onClick={() => setHideDone(!hideDone)}>
+          {hideDone && <Check size={15}/>}{t('只看待办', '未完了のみ', 'Open only')}
+        </button>
+        <button aria-label={ROADMAP_UI.print[locale]} onClick={() => window.print()}><Printer size={17}/></button>
       </div>
-
-      <section className="roadmap-startup" aria-labelledby="roadmap-startup-heading">
-        <div className="roadmap-startup-head">
-          <h2 id="roadmap-startup-heading">{pick(ROADMAP_UI.startupTitle, locale)}</h2>
-          <span className="roadmap-track-count">{startupDone} / {STARTUP_CHECKLIST.length}</span>
-        </div>
-        <div className="roadmap-checks">
-          {STARTUP_CHECKLIST.map(item => {
-            const done = completed.has(item.id);
-            return (
-              <label key={item.id} className={done ? 'is-done' : ''}>
-                <input
-                  type="checkbox"
-                  checked={done}
-                  onChange={() => toggleItem(item.id)}
-                />
-                <span>
-                  <strong>{pick(item.prefix, locale)}</strong>
-                  {pick(item.text, locale)}
-                </span>
-              </label>
-            );
-          })}
-        </div>
-        <div className="roadmap-note">
-          <strong>{pick(REVIEW_PRINCIPLE.title, locale)}</strong>
-          {pick(REVIEW_PRINCIPLE.body, locale)}
-        </div>
-        <p className="roadmap-footnote">{pick(REVIEW_PRINCIPLE.sub, locale)}</p>
-      </section>
     </div>
-  );
+    {blocked && <div role="alert">
+      {phase === 'conflict' ? <>{ROADMAP_UI.conflict[locale]} · {t('请先保留本页改动，再刷新读取服务器版本。', '変更を控えてから更新してください。', 'Copy your changes before refreshing.')}{refresh}</>
+        : <>{t('保存失败，请重试。', '保存できません。', 'Save failed.')}<button onClick={() => void retry()}>{t('重试', '再試行', 'Retry')}</button></>}
+    </div>}
+    <div className="matrix-grid">
+      {quadrants.map(quadrant => {
+        const Icon = icons[quadrant];
+        const group = tasks.filter(task => task.quadrant === quadrant);
+        const count = group.filter(task => completed.has(task.id)).length;
+        const visible = group.filter(task =>
+          !(hideDone && completed.has(task.id)) &&
+          [task.title, task.category, task.notes].some(text => text.toLowerCase().includes(search))
+        ).sort((a, b) => Number(completed.has(a.id)) - Number(completed.has(b.id)));
+        const full = expanded.includes(quadrant);
+        return <section key={quadrant} className={'mx-panel mx-' + quadrant} aria-label={names[quadrant]}>
+          <header>
+            <span className="mx-icon"><Icon size={19}/></span>
+            <div><h3>{names[quadrant]}</h3><small>{actions[quadrant]}</small></div>
+            <span className="mx-ratio">{count} / {group.length}</span>
+            <button disabled={blocked || tasks.length >= 1000} aria-label={names[quadrant] + ' ' + add}
+              onClick={() => open({ id: crypto.randomUUID(), title: '', quadrant })}><Plus size={20}/></button>
+          </header>
+          <ul>
+            {visible.map((item, index) => <li key={item.id}
+              className={!full && index >= previewSize ? 'mx-more' : ''}>
+              <input type="checkbox" aria-label={item.title} checked={completed.has(item.id)} disabled={blocked}
+                onChange={() => {
+                  const ids = completed.has(item.id)
+                    ? board.completedIds.filter(id => id !== item.id) : [...board.completedIds, item.id];
+                  save({ ...board, completedIds: ids });
+                }}/>
+              <button className="mx-entry" onClick={() => open(board.items.find(row => row.id === item.id)!)}>
+                <span>{item.title}</span>
+                {item.category && <small>{item.category}</small>}
+                <Pencil size={15}/>
+              </button>
+            </li>)}
+          </ul>
+          {!visible.length && <p>{search || hideDone ? t('没有符合条件的事项', '該当なし', 'No matching items') :
+            t('暂无事项', '項目なし', 'No items yet')}</p>}
+          {visible.length > previewSize && <button className="mx-expand" aria-expanded={full}
+            onClick={() => setExpanded(full ? expanded.filter(key => key !== quadrant) : [...expanded, quadrant])}>
+            {full ? t('收起', '閉じる', 'Show less') : t(`展开剩余 ${visible.length - previewSize} 项`, 'すべて表示', 'Show all')}
+          </button>}
+        </section>;
+      })}
+    </div>
+    <dialog id="matrix-editor" ref={dialog} aria-labelledby="mx-heading" onClose={() => setEditing(undefined)}>
+      {editing && current && <form key={editing.id} onSubmit={event => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        const item = { ...editing, quadrant: data.get('quadrant') as MatrixItem['quadrant'] };
+        for (const field of ['title', 'notes', 'category'] as const) {
+          const value = String(data.get(field)).trim();
+          if (value !== current[field]) item[field] = value;
+        }
+        const items = existing ? board.items.map(row => row.id === item.id ? item : row) : [item, ...board.items];
+        save({ ...board, items });
+        setQuery('');
+        if (!expanded.includes(item.quadrant)) setExpanded([...expanded, item.quadrant]);
+        dialog.current?.close();
+      }}>
+        <header><h3 id="mx-heading">{existing ? edit : add}</h3>
+          <button type="button" aria-label={t('关闭', '閉じる', 'Close')} onClick={() => dialog.current?.close()}><X size={18}/></button>
+        </header>
+        <label className="mx-field">{t('事项', '項目', 'Title')}<input autoFocus required pattern=".*\S.*" name="title" maxLength={240} defaultValue={current.title}/></label>
+        <label className="mx-field">{t('象限', '象限', 'Quadrant')}<select name="quadrant" defaultValue={current.quadrant}>
+          {quadrants.map(key => <option value={key} key={key}>{names[key]} · {actions[key]}</option>)}
+        </select></label>
+        <label className="mx-field">{t('分类', '分類', 'Category')}<input name="category" maxLength={80} defaultValue={current.category}/></label>
+        <label className="mx-field">{t('备注', 'メモ', 'Notes')}<textarea name="notes" rows={4} maxLength={2000} defaultValue={current.notes}/></label>
+        {current.resources && <div className="mx-links">{current.resources.map((part, i) =>
+          'href' in part ? <a key={i} href={part.href} target="_blank" rel="noopener noreferrer">{part.label[locale]}</a> : part[locale])}</div>}
+        <footer>
+          {existing && <button disabled={blocked} type="button" className="mx-delete" onClick={() => {
+            if (!confirm(t('确定删除这项及其完成记录？', 'この項目を削除しますか？', 'Delete this item and its progress?'))) return;
+            save({ ...board, items: board.items.filter(row => row.id !== editing.id),
+              completedIds: board.completedIds.filter(id => id !== editing.id) });
+            dialog.current?.close();
+          }}>{t('删除', '削除', 'Delete')}</button>}
+          <button type="button" onClick={() => dialog.current?.close()}>{t('取消', 'キャンセル', 'Cancel')}</button>
+          <button className="mx-save" disabled={blocked}>{t('保存', '保存', 'Save')}</button>
+        </footer>
+      </form>}
+    </dialog>
+  </section>;
 }
