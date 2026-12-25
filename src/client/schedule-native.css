@@ -21,3 +21,9 @@ dialog { max-height:calc(100dvh - 32px); overflow-y:auto; }
 }
 @media print { #daily.matrix-mode { display:none; } }
 #daily.matrix-mode { padding-bottom:0; }
+#daily.timetable-mode { max-width:none; padding-bottom:16px; }
+#daily.timetable-mode > :not(.daily-bar) { display:none; }
+@media print { #daily.timetable-mode { display:none; } }
+@media(max-width:360px) {
+  #daily .daily-bar .status { font-size:.68rem; }
+}

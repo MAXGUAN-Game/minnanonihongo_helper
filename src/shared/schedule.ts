@@ -65,9 +65,11 @@ export const scheduleStateSchema = z.discriminatedUnion('version', [
     version: z.literal(4), dailyPlans, weeklyPlans, categoryNames: categoryNames.optional(),
     categoryColors: z.record(planCategory, z.string().regex(/^#[a-f0-9]{6}$/i)).optional(),
     deletedCategories: z.array(planCategory).optional(),
+    // The old events field remains archived, even after the first timetable edit.
+    timetable: z.strictObject({ events, view: weeklyState.shape.view }).optional(),
   }),
 ]).refine(value => (value.version >= 3 || !('dailyPlans' in value)) &&
-  (value.version === 4 || ['weeklyPlans', 'categoryNames', 'categoryColors', 'deletedCategories']
+  (value.version === 4 || ['weeklyPlans', 'categoryNames', 'categoryColors', 'deletedCategories', 'timetable']
     .every(field => !(field in value))));
 
 export type ScheduleState = z.infer<typeof scheduleStateSchema>;

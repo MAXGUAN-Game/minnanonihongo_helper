@@ -1,3 +1,4 @@
+import { mountTimetable } from './timetable.js';
 import source from '../../weekly-plan.html?raw';
 import theme from './schedule-theme.css?raw';
 import layout from './schedule-native.css?raw';
@@ -17,8 +18,8 @@ export function mountSchedule(host: HTMLElement, setMatrix: (active: boolean) =>
     createElement: document.createElement.bind(document),
     body: root.querySelector('.schedule-document'),
   };
-  const start = new Function('document', 'localStorage', 'remote', 'setMatrix', 'return ' + engine.trim());
-  const dispose = start(scope, storage, storage !== localStorage, setMatrix) as () => void;
+  const start = new Function('document', 'localStorage', 'remote', 'setMatrix', 'openTimetable', 'return ' + engine.trim());
+  const dispose = start(scope, storage, storage !== localStorage, setMatrix, mountTimetable.bind(null, root)) as () => void;
   return () => {
     dispose();
     root.replaceChildren();

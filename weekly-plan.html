@@ -249,6 +249,7 @@
             <button id="daily-mode" aria-pressed="true">每日清单</button>
             <button id="week-mode" aria-pressed="false">每周计划</button>
             <button id="matrix-mode" aria-pressed="false" hidden>四象限</button>
+            <button id="timetable-mode" aria-pressed="false" hidden>每周安排</button>
           </div>
           <div class="top-actions"><span id="save-status" class="status" role="status">保存在当前浏览器</span><button class="btn ghost" id="export-btn" type="button">导出备份</button><button class="btn ghost" id="import-btn" type="button">导入</button><input id="import-file" type="file" accept="application/json,.json" hidden></div>
         </div>
@@ -842,12 +843,27 @@
           choices.append(add);
         }
       }
-      let matrixMode=false;
+      let matrixMode=false, timetableMode=false, disposeTimetable;
+      function emptyTimetable(){
+        return {events:[],view:{filter:'all',showRoutines:true,foldRoutines:false}};
+      }
+      function refreshTimetable(){
+        disposeTimetable?.();
+        disposeTimetable=undefined;
+        if(!timetableMode)return;
+        const initial=state.timetable??emptyTimetable();
+        disposeTimetable=openTimetable({initial,CATEGORIES,DAY_NAMES,save(timetable){
+          state={...state,version:4,dailyPlans:state.dailyPlans??{},weeklyPlans:state.weeklyPlans??{},timetable};
+          return persist();
+        }});
+      }
       function render(){
+        $('timetable-mode').setAttribute('aria-pressed',String(timetableMode));
+        $('daily').classList.toggle('timetable-mode',timetableMode);
         $('matrix-mode').setAttribute('aria-pressed',String(matrixMode));
         $('daily').classList.toggle('matrix-mode',matrixMode);
-        $('daily-mode').setAttribute('aria-pressed',String(!matrixMode&&dailyMode));
-        $('week-mode').setAttribute('aria-pressed',String(!matrixMode&&!dailyMode));
+        $('daily-mode').setAttribute('aria-pressed',String(!matrixMode&&!timetableMode&&dailyMode));
+        $('week-mode').setAttribute('aria-pressed',String(!matrixMode&&!timetableMode&&!dailyMode));
         for(const node of document.querySelectorAll('[data-daily]'))node.hidden=!dailyMode;
         $('weekly-heading').hidden=dailyMode;
         $('weekly-heading').querySelector('h2').textContent=weekLabel();
@@ -877,19 +893,22 @@
         $('done-goal-list').replaceChildren(...done.map(card));
         $('goal-total').replaceChildren(...(!dailyMode&&items.length?[weekTotal(summary.total)]:[]));
       }
-      function switchMode(daily,matrix=false){
+      function switchMode(daily,matrix=false,timetable=false){
+        timetableMode=timetable;
         dailyMode=daily;
         matrixMode=matrix;
         if(typeof setMatrix==='function')setMatrix(matrix);
+        refreshTimetable();
         render();
       }
       function followRoute(){
         if(typeof setMatrix!=='function')return;
         const matrix=location.hash==='#roadmap'||location.hash==='#schedule/matrix';
-        if(matrix!==matrixMode)switchMode(true,matrix);
+        const timetable=location.hash==='#schedule/timetable';
+        if(matrix!==matrixMode||timetable!==timetableMode)switchMode(true,matrix,timetable);
       }
-      function remember(){
-        history.push({state:{...state},selectedDate,dailyMode});
+      function remember(importedTimetable){
+        history.push({state:{...state},selectedDate,dailyMode,importedTimetable});
         if(history.length>20)history.shift();
       }
       function keepFormat(previous){
@@ -902,6 +921,8 @@
       function undo(){
         if(!history.length)return;
         const previous=history.pop();
+        // Daily undo must leave subsequent timetable edits intact.
+        if(state.timetable&&state.timetable!==previous.importedTimetable)previous.state.timetable=state.timetable;
         state=keepFormat(previous.state);
         dailyMode=previous.dailyMode;
         selectDate(previous.selectedDate);
@@ -1050,6 +1071,8 @@
         watchDay();
         window.addEventListener('focus',watchDay);
         if(typeof setMatrix==='function'){
+          $('timetable-mode').hidden=false;
+          $('timetable-mode').onclick=()=>{location.hash='schedule/timetable';};
           $('matrix-mode').hidden=false;
           $('matrix-mode').onclick=()=>{location.hash='schedule/matrix';};
           window.addEventListener('hashchange',followRoute);
@@ -1057,7 +1080,7 @@
         }
         for(const daily of [true,false]){
           $(daily?'daily-mode':'week-mode').onclick=()=>{
-            if(matrixMode)location.hash='schedule';
+            if(matrixMode||timetableMode)location.hash='schedule';
             switchMode(daily);
           };
         }
@@ -1115,10 +1138,16 @@
         const legacyWeeks=raw.version===1?validateWeeks(raw.weeks):raw.legacyWeeks===undefined?undefined:validateWeeks(raw.legacyWeeks);
         if(raw.version===1&&!Object.hasOwn(legacyWeeks,raw.activeWeek))throw Error('备份缺少当前周的安排。');
         if(raw.version<3&&'dailyPlans' in raw)invalidDaily();
-        if(raw.version<4&&'weeklyPlans' in raw)invalidDaily();
+        if(raw.version<4&&('weeklyPlans' in raw||'timetable' in raw))invalidDaily();
         const dated=raw.version>=3?{version:raw.version,dailyPlans:validateDaily(raw.dailyPlans)}:{version:2};
         if(raw.version===4){
           dated.weeklyPlans=validateWeekly(raw.weeklyPlans);
+          if('timetable' in raw){
+            const view=raw.timetable?.view;
+            if(!view||!['all',...FOCUS_CATEGORIES].includes(view.filter)||typeof view.showRoutines!=='boolean'||
+              (view.foldRoutines!==undefined&&typeof view.foldRoutines!=='boolean'))throw Error('每周安排视图无效。');
+            dated.timetable={events:validateEvents(raw.timetable.events),view};
+          }
           for(const week of Object.keys(dated.weeklyPlans)){
             reconcileWeek(week,dated.weeklyPlans,dated.dailyPlans);
           }
@@ -1176,20 +1205,25 @@
         try {
           if(file.size>10*1024*1024)throw Error('文件超过 10 MB，请选择本页面导出的计划备份。');
           const imported=validateState(JSON.parse(await file.text()));
-          if(!confirm('将替换全部每日清单、每周计划和旧版记录。导入后可撤销，继续吗？'))return;
-          remember();state=keepFormat(imported);storageBlocked=false;commit('备份已导入');
+          const notice=imported.timetable?'每周安排也会替换。':'保留现有每周安排。';
+          if(!confirm('将替换每日清单、每周计划和旧版记录。'+notice+'可在每日清单撤销，继续吗？'))return;
+          if(state.timetable&&!imported.timetable)imported.timetable=state.timetable;
+          if(imported.timetable&&!state.timetable)state.timetable=emptyTimetable();
+          remember(imported.timetable);
+          state=keepFormat(imported);storageBlocked=false;commit('备份已导入');
+          refreshTimetable();
         } catch(error) { toast(error instanceof SyntaxError?'文件不是有效的 JSON，原计划保持原样。':error.message); }
         finally { input.value=''; }
       });
       function keyboardUndo(event){
-        if(matrixMode||event.defaultPrevented||event.target.closest?.('input,textarea,select')||$('goal-dialog').open||$('task-dialog').open)return;
+        if(matrixMode||timetableMode||event.defaultPrevented||event.target.closest?.('input,textarea,select')||$('goal-dialog').open||$('task-dialog').open)return;
         if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='z'&&!event.shiftKey){
           event.preventDefault();undo();
         }
       }
       $('daily').addEventListener('keydown',keyboardUndo);
       load();initDaily();render();
-      return ()=>{clearTimeout(dayTimer);clearTimeout(toastTimer);window.removeEventListener('focus',watchDay);window.removeEventListener('hashchange',followRoute);};
+      return ()=>{disposeTimetable?.();clearTimeout(dayTimer);clearTimeout(toastTimer);window.removeEventListener('focus',watchDay);window.removeEventListener('hashchange',followRoute);};
     })();
   </script>
 </body>

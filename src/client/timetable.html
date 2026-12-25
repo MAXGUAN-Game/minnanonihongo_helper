@@ -1,0 +1,34 @@
+      <section class="planner" aria-label="每周安排">
+        <div class="planner-head"><div class="week-info"><h2>每周安排</h2><p>按星期重复，点击空白时段即可添加。</p></div><div class="actions"><button class="btn" id="print-btn" type="button">打印</button><button class="btn ghost" id="undo-btn" type="button" title="撤销上一步（Ctrl+Z / ⌘Z）" disabled>撤销</button><button class="btn primary" id="add-event" type="button"><span aria-hidden="true">＋</span>添加安排</button></div></div>
+        <div class="toolbar"><div class="filters" id="category-filters" role="group" aria-label="筛选计划分类"></div><div class="view-toggles"><label class="toggle"><input type="checkbox" id="show-routines">显示工作与生活</label><label class="toggle"><input type="checkbox" id="fold-routines">折叠工作、起居</label></div></div>
+        <div class="drag-instructions" id="drag-instructions">单击空白时间新增 · 点击任务编辑 · 长按半秒拖动 · Shift 拖动框选，Ctrl / ⌘ 单击多选 · 右键复制粘贴 · Ctrl+Z / ⌘Z 撤销</div>
+        <div class="selection-bar" id="selection-bar" role="group" aria-label="批量操作" hidden><strong id="selection-count" role="status"></strong><button class="btn" id="selection-copy" type="button">复制</button><button class="btn danger" id="selection-delete" type="button">删除</button><button class="btn ghost" id="selection-clear" type="button">取消选择</button><span>长按已选任务可整体移动 · Escape 取消选择</span></div>
+        <div class="fold-summary" id="fold-summary" hidden>整周折叠：10:00–12:00、14:00–18:00、23:30–次日 07:50。原有安排与统计保留；跨时段任务分段显示。</div>
+        <div class="board-scroll" id="board-scroll" tabindex="0" role="region" aria-label="每周安排时间轴，可上下及左右滚动" aria-describedby="drag-instructions"><div id="board" class="board"></div></div>
+        <div class="planner-foot"><span>拖动保留原时长 · 松手自动保存 · 可撤销 · 手机直接滑动可滚动日历</span><span id="week-total"></span></div>
+      </section>
+      <section class="stats" aria-label="每周分类投入" id="stats"></section>
+  <dialog id="event-dialog" aria-labelledby="dialog-title">
+    <form id="event-form">
+      <div class="dialog-head"><div><h2 id="dialog-title">添加安排</h2><p id="dialog-subtitle">给这段时间一个具体的小目标。</p></div><button class="btn icon" type="button" id="close-dialog" aria-label="关闭编辑框">×</button></div>
+      <div class="form-body">
+        <div class="field"><label for="event-title">安排名称</label><input id="event-title" name="title" maxlength="80" required placeholder="例如，晨跑" autocomplete="off"></div>
+        <div class="row"><div class="field"><label for="event-day">星期</label><select id="event-day" name="day"></select></div><div class="field"><label for="event-category">分类</label><select id="event-category" name="category"></select></div></div>
+        <div class="row"><div class="field"><label for="event-start">开始时间</label><input type="time" id="event-start" name="start" required step="60" value="19:30"></div><div class="field"><label for="event-end">结束时间</label><input type="time" id="event-end" name="end" required step="60" value="20:30"></div></div>
+        <p class="hint" id="duration-hint">结束时间 00:00 表示当天 24:00；跨夜安排请拆到两天。</p>
+        <div class="field"><label for="event-notes">备注 <span style="font-weight:400;color:var(--muted)">（选填）</span></label><textarea id="event-notes" name="notes" maxlength="1000" placeholder="写下练习内容、训练项目，或这次想完成的一小步。"></textarea></div>
+        <details id="copy-details"><summary>同时复制到其他天</summary><div class="copy-days" id="copy-days"></div><p class="hint">在选中的日期新增一份安排，已有安排保持原样。</p></details>
+        <div id="overlap-warning" class="overlap" role="status" hidden></div><div id="form-error" class="form-error" role="alert" hidden></div>
+      </div>
+      <div class="dialog-footer"><button class="btn danger" type="button" id="delete-event" hidden>删除安排</button><div class="actions"><button class="btn" type="button" id="cancel-dialog">取消</button><button class="btn primary" type="submit">保存安排</button></div></div>
+    </form>
+  </dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <div id="drag-label" class="drag-label" aria-hidden="true" hidden></div>
+  <div id="drag-announcement" class="sr-only" role="status" aria-live="polite"></div>
+  <div id="context-menu" class="context-menu" role="menu" aria-label="任务复制与粘贴" aria-describedby="context-time context-hint" tabindex="-1" hidden>
+    <div id="context-time" class="context-time" role="presentation"></div>
+    <button id="context-copy" class="context-action" type="button" role="menuitem" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"/></svg>复制任务</button>
+    <button id="context-paste" class="context-action" type="button" role="menuitem" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M8 12h8m-8 4h6"/></svg>粘贴到此处</button>
+    <p id="context-hint" class="context-hint" role="presentation"></p>
+  </div>

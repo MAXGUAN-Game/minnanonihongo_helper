@@ -35,7 +35,7 @@ try {
     }
     const ui = selector => page.locator(selector);
     await page.goto(origin + '/#schedule');
-    await expect(ui('#plan-switch button')).toHaveText(['每日清单', '每周计划', '四象限']);
+    await expect(ui('#plan-switch button')).toHaveText(['每日清单', '每周计划', '四象限', '每周安排']);
     await ui('#week-mode').click();
     await ui('#matrix-mode').click();
     await expect(ui('.mx-count')).toHaveText('已完成 2 / 37');
